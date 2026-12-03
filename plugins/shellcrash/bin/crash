@@ -1,0 +1,3 @@
+#!/bin/ash
+# install.sh 生成：走 PATH 查找，不依赖 profile 里的 alias
+exec sh /tmp/iktmp/plugins/shellcrash/bin/menu.sh "$@"
