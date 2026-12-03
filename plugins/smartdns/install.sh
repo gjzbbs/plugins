@@ -28,6 +28,12 @@ install()
 	if [ "$type" = "new" -o "$type" = "reinstall" ]; then
 		cp -rf $INSTALL_DIR/bin/config $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME
 	fi
+
+	# 开启过自启动时，安装/开机后自动拉起服务
+	if [ -f "$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart" ]; then
+		[ -f "$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/smartdns" ] || echo "1" >$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/smartdns
+		/usr/ikuai/function/plugin_$PLUGIN_NAME start
+	fi
 }
 
 __uninstall()
@@ -49,7 +55,7 @@ uninstall()
 
 procname=$(basename $BASH_SOURCE)
 if [ "$procname" = "install.sh" ];then
-        install
+        install ${1-boot}
 elif [ "$procname" = "uninstall.sh" ];then
         uninstall
 fi

@@ -1,20 +1,23 @@
 {
-    "name": "gecoos",
-    "alias": "集客AC",
-    "manufacturer": "iKuai",
-    "version": "2.0.1",
-    "type": "external",
-    "description": "GecoOS 集客 AC 是 GecoOS 操作系统中的一部分，主要用于提供集成管理的 无线局域网控制器(AC, Access Controller)。",
-    "arch": ["x86_64"],
-    "bin": {
-        "arm64": {
-            "bins/ac_linux_arm64_V2.2_202509121818": "bin/gecoos"
-        },
-        "mipsle": {
-            "bins/ac_linux_mipsle_V2.2_202509121818": "bin/gecoos"
-        },
-        "x86_64": {
-            "bins/ac_linux_amd64_V2.2_202509121818": "bin/gecoos"
-        }
+  "name": "gecoos",
+  "alias": "集客AC",
+  "manufacturer": "iKuai",
+  "version": "2.3.1",
+  "type": "external",
+  "description": "GecoOS 集客 AC 是 GecoOS 操作系统中的一部分，主要用于提供集成管理的 无线局域网控制器(AC, Access Controller)。",
+  "arch": [
+    "x86_64"
+  ],
+  "bin": {
+    "arm64": {
+      "bins/ac_linux_arm64_V2.2_20251015": "bin/gecoos"
+    },
+    "mipsle": {
+      "bins/ac_linux_mipsle_V2.2_20251015": "bin/gecoos"
+    },
+    "x86_64": {
+      "bins/ac_linux_amd64_V2.2_20251015": "bin/gecoos"
     }
+  },
+  "releasenotes": "2.3.1：移除未生效的内置API轻量面板（新版二进制token校验下无数据），插件页精简为：状态/端口自定义/原生管理面板入口(admin+gecoos)/启停。"
 }

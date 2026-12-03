@@ -196,8 +196,12 @@ start() {
 	ln -sf $CONFIG_DIR/filters /tmp/AdGuardHome/data/filters
 
 	chmod +x /tmp/AdGuardHome/AdGuardHome 
-	/tmp/AdGuardHome/AdGuardHome -w /tmp/AdGuardHome --config $CONFIG_DIR/AdGuardHome.yaml >/dev/null &
-	sleep 5 && rm -f /tmp/AdGuardHome/AdGuardHome 
+	LOG_DIR=/etc/log/ikuai/plugin-data/adguard
+	mkdir -p "$LOG_DIR"
+	LOG="$LOG_DIR/adguard.log"
+	if [ -f "$LOG" ] && [ $(stat -c %s "$LOG" 2>/dev/null || echo 0) -gt 5242880 ]; then mv -f "$LOG" "$LOG.1"; fi
+	# LCS_NO_RM: 不删除可执行文件。删掉后进程 exe 变成 "(deleted)"，会被爱快 ikfix 安全巡检判为伪装进程并 kill -9
+	/tmp/AdGuardHome/AdGuardHome -w /tmp/AdGuardHome --config $CONFIG_DIR/AdGuardHome.yaml >>"$LOG" 2>&1 &
 
 	if [ -f "$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/dnshijacking" ]; then
 		__do_dns_hijacking start

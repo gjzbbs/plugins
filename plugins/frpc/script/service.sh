@@ -36,8 +36,10 @@ start() {
     fi
 
     if killall -q -0 frpc; then
+        # 原逻辑"已运行则 killall 后 return"= 对运行实例的 start 变成只杀不起（误触发一次
+        # 服务就永久消失，且无任何重试）。改为重启语义，使 start 幂等。
         killall frpc
-        return
+        sleep 1
     fi
 
     if [ ! -f $EXT_PLUGIN_CONFIG_DIR/frpc/frpc.ini ]; then
@@ -51,6 +53,16 @@ start() {
     sed -i '/localPath/d' $EXT_PLUGIN_CONFIG_DIR/frpc/frpc.ini
     sed -i 's|log_file = .*|log_file = /tmp/log/frpc.log|' $EXT_PLUGIN_CONFIG_DIR/frpc/frpc.ini
 
+    # 开机 WAN 未拨上时 frpc 连不上 frps 会立即退出（默认 loginFailExit=true）且无守护，
+    # 导致开机自启静默失败。强制改为持续重连。兼容两种配置形态：旧 INI([common]) / 新版 TOML。
+    if ! grep -qi '^loginFailExit' "$CONFIG_FILE" 2>/dev/null; then
+        if grep -q '^\[common\]' "$CONFIG_FILE" 2>/dev/null; then
+            sed -i '/^\[common\]/a loginFailExit = false' "$CONFIG_FILE"
+        else
+            sed -i '1i loginFailExit = false' "$CONFIG_FILE"
+        fi
+    fi
+
     ln -s $EXT_PLUGIN_CONFIG_DIR/frpc/frpc.ini /usr/ikuai/www/frpc.txt
 
     frpc -c $EXT_PLUGIN_CONFIG_DIR/frpc/frpc.ini >/dev/dell &
@@ -59,6 +71,16 @@ start() {
 
 stop() {
     killall frpc
+}
+
+set_auto_start() {
+    mkdir -p $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME
+    if [ "$autostart" = "true" ]; then
+        [ -f "$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart" ] || touch $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart
+    else
+        rm -f $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart
+    fi
+    return 0
 }
 
 disable() {
@@ -129,7 +151,12 @@ __show_status() {
     if [ -f /tmp/frpc_file.log ]; then
         local status=2
     fi
+
+    local autostart=0
+    [ -f "$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart" ] && autostart=1
+
     json_append __json_result__ status:int
+    json_append __json_result__ autostart:int
 }
 
 __show_config() {

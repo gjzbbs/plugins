@@ -26,6 +26,10 @@ fi
 
 start() {
 
+    if killall -q -0 smartdns; then
+        return
+    fi
+
     if [ -f $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/smartdns ]; then
         rm /etc/smartdns/*.log
         smartdns >/dev/null &
@@ -50,6 +54,16 @@ app_start() {
 stop() {
     killall smartdns
     rm $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/smartdns
+}
+
+set_auto_start() {
+    mkdir -p $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME
+    if [ "$autostart" = "true" ]; then
+        [ -f "$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart" ] || touch $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart
+    else
+        rm -f $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart
+    fi
+    return 0
 }
 
 config() {
@@ -313,7 +327,12 @@ __show_status() {
     if killall -q -0 smartdns; then
         local status=1
     fi
+
+    local autostart=0
+    [ -f "$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart" ] && autostart=1
+
     json_append __json_result__ status:int
+    json_append __json_result__ autostart:int
 
     serverName=$(cat /etc/smartdns/smartdns.conf | grep "^server-name" | awk '{print $2}')
 

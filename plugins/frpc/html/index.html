@@ -69,6 +69,11 @@
             <div class="status">
                 程序版本：<span class="status-value">{{ version }}</span>
             </div>
+            <div style="height: 20px;"></div>
+            <div class="status">
+                开机自启动：<el-switch @change="set_auto_start" v-model="autostart" style="vertical-align: middle;"></el-switch>
+                <span style="color: gray; font-size: 12px;">（开启后重启路由器将自动运行 frpc）</span>
+            </div>
 
 
           	<div style="height: 20px;"></div>
@@ -127,6 +132,7 @@
                 server_addr: "未获取",  
                 server_port: "未获取",    
                 version: "未获取",  
+                autostart: false,
                 serverInput: "",  
                 vkeyInput: "",   
                 passwordInput: "",  
@@ -197,6 +203,24 @@
 						}
 					});
 				},
+                set_auto_start() {
+                    var payload = {
+                        func_name: 'plugin_frpc',
+                        action: 'set_auto_start',
+                        param: { autostart: this.autostart }
+                    };
+                    AjaxPost('/Action/call', payload, (response) => {
+                        if (response && response.Result % 10000 == 0) {
+                            var msg = this.autostart ? 'frpc已设为开机自启动' : 'frpc已取消开机自启动';
+                            alert(msg);
+                            MessageTip(msg, "green");
+                        } else {
+                            alert('设置失败');
+                            this.autostart = !this.autostart;
+                        }
+                        this.frpc_status();
+                    });
+                },
                 frpc_start() {
                     var payload = {
                         func_name: 'plugin_frpc',
@@ -336,6 +360,7 @@
                             this.server_addr = data.server_addr ? data.server_addr : "未获取";
                             this.server_port = data.server_port ? data.server_port : "未获取";
                             this.version = data.version ? data.version : "未获取";
+                            this.autostart = data.autostart === 1;
 
                             console.log('frpc 状态信息:', data);
 

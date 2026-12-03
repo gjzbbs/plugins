@@ -495,6 +495,11 @@
 					服务状态：<span :class="statusClass">{{ statusMessage }}</span>
 				</div>
 				<div style="height: 20px;"></div>
+				<div class="status">
+					开机自启动：<el-switch @change="set_auto_start" v-model="autostart" style="vertical-align: middle;"></el-switch>
+					<span style="color: gray; font-size: 12px;">（开启后重启路由器将自动运行 SmartDNS）</span>
+				</div>
+				<div style="height: 20px;"></div>
 
 				<form @submit.prevent="submitConfig">
 					<!-- 服务器名称 -->
@@ -829,6 +834,7 @@
 			statusMessage: "未知",
 			statusclick: "安装",
 			statusClass: "status-unknown",
+			autostart: false,
 			//LocalUrl: "",
 			//npsUrl: "", 
 			fileContent: '',  // 用于存储文件内容
@@ -999,6 +1005,23 @@
 							MessageTip("NPS启动成功", "green");
 							this.statusclick = "停止";
 						}
+					}
+				});
+			},
+			set_auto_start() {
+				var payload = {
+					func_name: 'plugin_smartdns',
+					action: 'set_auto_start',
+					param: { autostart: this.autostart }
+				};
+				AjaxPost('/Action/call', payload, (response) => {
+					if (response && response.Result % 10000 == 0) {
+						var msg = this.autostart ? 'SmartDNS已设为开机自启动' : 'SmartDNS已取消开机自启动';
+						alert(msg);
+						MessageTip(msg, "green");
+					} else {
+						alert('设置失败');
+						this.autostart = !this.autostart;
 					}
 				});
 			},
@@ -1179,6 +1202,8 @@
 							this.statusClass = "status-stopped";
 							this.statusclick = "启动";
 						}
+
+						this.autostart = data.autostart === 1;
 
 						this.statusDetails = data;
 						console.log('状态信息:', this.statusDetails);
