@@ -43,6 +43,20 @@
                                 </div>
                             </div>
                             <div class="line_edit">
+                                <span class="input_tit">管理账号：</span> 
+                                <div class="input_group">
+                                    <span class="colorG">{{ webUser }}</span>
+                                    <span style="margin-left:8px">出厂密码为 admin/password，请用下面的“设置密码”尽快修改。</span>
+                                </div>
+                            </div>
+                            <div class="line_edit">
+                                <span class="input_tit">管理密码：</span> 
+                                <div class="input_group">
+                                    <input type="password" class="inptText w200" v-model="password" placeholder="新密码，5-64 位" autocomplete="new-password">
+                                    <button type="button" @click="setpwd" :disabled="this.status === 2" class="btn btn_green rounded height26 w50 margin-l-10">设置密码</button>
+                                </div>
+                            </div>
+                            <div class="line_edit">
                                 <span class="input_tit">管理面板：</span> 
                                 <div class="input_group">
                                     <a :href="managerUrl" target="_blank">{{ managerUrl }}</a>
@@ -58,7 +72,7 @@
                             <div class="h20"></div>
                             <div class="readme col-lg-11 col-xs-12">
                                 <span class="note">帮助提示：</span>
-                                <div>1、管理页面登录默认用户名和密码为admin/password。</div>
+                                <div>1、管理页面登录默认用户名和密码为admin/password，安装后请在“管理密码”处立即修改。</div>
                                 <div>2、同时运行Clash和AdGuardHome，默认情况下会自动将AD设为Clash的上游DNS。</div>
                                 <div>3、单独运行AdGuardHome需打开“劫持DNS请求”开关，开启后<span class="colorR">需关闭网络设置>DNS设置中的DNS加速服务</span>。</div>
                                 <div>4、开启“劫持DNS请求”后将其他客户机或路由器DNS设置为本机IP地址即可使AdGuardHome生效。</div>
@@ -80,6 +94,8 @@
                 webPort:0,
                 listenPort:0,
                 dnshijacking:false,
+                password: "",
+                webUser: "admin",
                 statusMessage: "",
                 statusClass: "",
                 managerUrl: "",
@@ -108,6 +124,7 @@
                             self.webPort = data.webPort;
                             self.listenPort = data.listenPort;
                             self.dnshijacking = data.dnshijacking === 1;
+                            self.webUser = data.webUser || "admin";
                             if (data.status === 1) {
                                 self.statusMessage = `正在运行, ${data.runningTime}`;
                                 self.statusClass = "colorG";
@@ -142,6 +159,26 @@
                         }
                     });
 
+                },
+                setpwd() {
+                    if (!this.password || this.password.length < 5) {
+                        this.$message.error("密码长度需为 5-64 位！");
+                        return;
+                    }
+                    var payload = {
+                        func_name: 'plugin_adguard',
+                        action: 'setpwd',
+                        param: {password: this.password}
+                    };
+                    AjaxPost('/Action/call', payload, (response) => {
+                        if (response.Result % 10000 == 0) {
+                            this.$message({message: 'AdGuardHome 管理密码已更新，服务已自动重启！', type: 'success'});
+                            this.password = "";
+                            this.loadInitData();
+                        } else {
+                            this.$message.error(`设置失败！${response.ErrMsg}`);
+                        }
+                    });
                 },
                 set_auto_start() {
                     var payload = {

@@ -1,28 +1,31 @@
 {
-    "name": "adguard",
-    "alias": "AdGuardHome",
-    "manufacturer": "iKuai",
-    "version": "2.0.2",
-    "type": "external",
-    "description": "AdGuard Home是一个用于拦截广告和跟踪的 DNS 服务器，使您网络冲浪更快速，更安全，更便捷！<br>官网地址：<a>https://adguard.com/</a>",
-    "releasenotes": "更新说明：<br>更新AdGuardHome内核版本为v0.108.0-b.69。<br>修复有时开机不能自启动的问题。<br>更合理的检测机制，允许Clash禁用DNS劫持时与之搭配使用。<br>默认禁止外网访问。",
-    "arch": [
-        "arm64",
-        "mipsle",
-        "x86_64"
-    ],
-    "bin": {
-        "arm64": {
-            "bins/AdGuardHome-arm64.tar.gz": "bin/AdGuardHome.tar.gz"
-        },
-        "mipsle": {
-            "bins/AdGuardHome-mipsle.tar.gz": "bin/AdGuardHome.tar.gz"
-        },
-        "x86_64": {
-            "bins/AdGuardHome-x86_64.tar.gz": "bin/AdGuardHome.tar.gz"
-        }
+  "name": "adguard",
+  "alias": "AdGuardHome",
+  "manufacturer": "iKuai",
+  "version": "2.0.6",
+  "type": "external",
+  "description": "AdGuard Home是一个用于拦截广告和跟踪的 DNS 服务器，使您网络冲浪更快速，更安全，更便捷！<br>官网地址：<a>https://adguard.com/</a>",
+  "releasenotes": "更新说明：<br>1、x86_64 内核升级为 AdGuard Home v1.0.1 正式版（2026-12-02 发布，Go 1.27.4 静态构建，无 glibc 依赖）：新版 Web 界面十余项稳定性修复（查询日志/过滤规则编辑器/访问设置/仪表盘百分比等）、DoH 反向代理缓存行为修复、查询日志 HTTP API 对非法 limit/offset 参数的 panic 修复；无配置 schema 变更，旧配置无缝升级。2、继承 2.0.5 全部能力：管理面板端口/账号解析修复、面板内改密（内置 bcryptgen）。3、arm64/mipsle 内核仍为各自内置版本。",
+  "arch": [
+    "arm64",
+    "mipsle",
+    "x86_64"
+  ],
+  "bin": {
+    "arm64": {
+      "bins/AdGuardHome-arm64.tar.gz": "bin/AdGuardHome.tar.gz",
+      "bins/bcryptgen-arm64": "bin/bcryptgen"
     },
-    "include": [
-        "config"
-    ]
+    "mipsle": {
+      "bins/AdGuardHome-mipsle.tar.gz": "bin/AdGuardHome.tar.gz",
+      "bins/bcryptgen-mipsle": "bin/bcryptgen"
+    },
+    "x86_64": {
+      "bins/AdGuardHome-x86_64.tar.gz": "bin/AdGuardHome.tar.gz",
+      "bins/bcryptgen-amd64": "bin/bcryptgen"
+    }
+  },
+  "include": [
+    "config"
+  ]
 }
