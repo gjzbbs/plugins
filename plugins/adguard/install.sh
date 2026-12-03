@@ -19,6 +19,9 @@ install()
 	rm -rf /usr/ikuai/www/plugins/$PLUGIN_NAME
 	ln -sf $INSTALL_DIR/html /usr/ikuai/www/plugins/$PLUGIN_NAME
 	ln -sf $INSTALL_DIR/script/service.sh /usr/ikuai/function/plugin_$PLUGIN_NAME
+
+	# 插件菜单条目（爱快面板按 /usr/ikuai/www/plugins/<name>/<name>.json 显示插件入口与图标）
+	cp -f $INSTALL_DIR/html/metadata.json $INSTALL_DIR/html/$PLUGIN_NAME.json
 	ln -sf ./install.sh $INSTALL_DIR/uninstall.sh
 
 	# 专用安装项目
