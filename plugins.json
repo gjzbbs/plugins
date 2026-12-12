@@ -1,0 +1,15 @@
+[
+    {
+        "name": "subweb",
+        "alias": "订阅转换",
+        "manufacturer": "tindy2013 + youshandefeiyang",
+        "version": "3.2.5",
+        "type": "external",
+        "description": "订阅转换（sub-web-modify 前端 + subconverter-ng 内置后端 + ACL4SSR 本地规则集）。把 Clash / Sing-Box / V2Ray / Surge / Quantumult X 等客户端的订阅链接在本机完成转换与规则拼装：转换后端、前端页面、外部配置 ini 与规则集全部随插件装在路由器上，同一端口提供，转换与规则拼装全程不需要访问外网，只有「拉取你自己的订阅链接」这一步需要网络可达。支持 vless（含 reality）、hysteria2、anytls、trojan、ss/ssr、vmess 等节点。",
+        "releasenotes": "3.2.5：修「转换出来的节点丢了 SNI，hysteria2 / tuic / anytls 连不上」。GLaDOS 这类机场的订阅把 TLS SNI 写在 peer= 上（v2ray 早期的写法，hysteria 家族一直沿用），而转换后端只在 vless / trojan / hysteria1 里回退读 peer，hysteria2 / tuic / anytls 只认 sni、vmess 的 JSON 只认 sni（再回退 host）——这类节点转换后没有 servername，客户端拿不到 SNI，TLS 与 reality 握手直接失败，表现成「订阅转出来一堆节点全都连不上」。现在统一按 sni → servername → serverName → peer 取第一个非空值（vless 用 servername= 的写法也一并认），vmess 按 sni → servername → peer → host 回退；另外 vless 的跳过证书校验补认 insecure 别名。3.2.4：修「外部配置报 404 导致整单失败」。ShellCrash 这类壳把订阅串里的 & 存成 \\&，从那里复制出来、或在页面里手工粘贴的 config 值，尾部常残留一个反斜杠；后端原样去请求，上游就把反斜杠当成路径字符返回 404，整个转换变成 502。现在 config 与 url 参数都会先净化（还原 \\& 与 \\/、反复剥离尾部反斜杠与空白），并且外部 ini 拉不到时按新增的 fetch.config_fallback 回退到内置本地预设（默认开启）—— 短链过期、被墙、写错都不再整单失败，日志里 config_fallback=true 即为本次走了回退。3.2.3：修「升级后刷新页面看不到生效」。入口 index.html 现在发 Cache-Control: no-store，带 hash 的 js/css 发一周长缓存。以前浏览器缓存了旧 index.html，就会一直去加载升级时已经删掉的旧 chunk（例如 app.4ca060bf.js），表现为改了没生效、生成链接还是旧逻辑。3.2.2：修「生成的订阅链接没有地址头」。后端地址留空（用路由器内置后端）时，页面拼出来的是「/sub?target=…」，只有路径、没有 http://主机:端口，复制到手机或别的电脑上打开就变成对方自己的域名。现在同源模式会用当前页面的 origin 补全，生成完整可复制的链接。3.2.1：修「插件页看不到图标」。爱快 3.7.26 的 plugins.sh 只扫 /usr/ikuai/www/plugins/<目录>/<目录>.json 来渲染插件列表，官方的 __emit_3726_tile_assets 只在开机时补这个文件，手工安装或升级后要等重启才出现 —— 现在 install.sh 自己会补 <name>.json 以及 docker/<name>.png、docker/<name>.html 三件套（幂等，已存在不覆盖），卸载时一并清理。3.2.0：修掉「节点转换成功但策略组和规则全空」。原因有两层：① sub-web 的远程配置短链（subapi.v1.mk/remoteconfig/…）返回的不是 ini，而是一行指向真 ini 的 URL，后端把它当 ini 解析后得到空配置 —— 现在后端会自动跟随最多 3 跳；② 真 ini 与其中几十条 ruleset 都指向 raw.githubusercontent.com，而该域名在很多网络里完全不可达（TLS 直接失败）—— 现在内置 GitHub 镜像改写（默认 testingcf / gcore 两个 jsDelivr 节点，按序回退），面板新增「GitHub 镜像」一栏可自行修改或清空。另外让页面里的「自定义 User-Agent」真正生效（后端此前丢掉了 diyua 参数），并把抓取超时从 30 秒放宽到 180 秒。3.1.0：补上 include / exclude / rename 三个节点筛选参数。3.0.0：后端换成 subconverter-ng，支持 vless reality / hysteria2；内置 ACL4SSR 本地规则集与 34 个预设 ini。2.0.0：首次内置后端。1.0.1：仅托管前端。",
+        "build": "202612122119",
+        "compatibility": [
+            "all"
+        ]
+    }
+]
