@@ -7,7 +7,7 @@
         "type": "external",
         "description": "AdGuard Home是一个用于拦截广告和跟踪的 DNS 服务器，使您网络冲浪更快速，更安全，更便捷！<br>官网地址：<a>https://adguard.com/</a>",
         "releasenotes": "更新说明：<br>1、x86_64 内核升级为 AdGuard Home v1.0.1 正式版（2026-12-02 发布，Go 1.27.4 静态构建，无 glibc 依赖）：新版 Web 界面十余项稳定性修复（查询日志/过滤规则编辑器/访问设置/仪表盘百分比等）、DoH 反向代理缓存行为修复、查询日志 HTTP API 对非法 limit/offset 参数的 panic 修复；无配置 schema 变更，旧配置无缝升级。2、继承 2.0.5 全部能力：管理面板端口/账号解析修复、面板内改密（内置 bcryptgen）。3、arm64/mipsle 内核仍为各自内置版本。",
-        "build": "202612221402",
+        "build": "202612221405",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -22,7 +22,7 @@
         "type": "external",
         "description": "‌DDNSTO是一种远程控制工具，支持多种设备和应用，无需公网IP，提供多种远程控制功能。。<br>地址：<a>https://www.kooldns.cn/</a>",
         "releasenotes": "",
-        "build": "202612221402",
+        "build": "202612221405",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -33,11 +33,11 @@
         "name": "subweb",
         "alias": "订阅转换",
         "manufacturer": "tindy2013 + youshandefeiyang",
-        "version": "3.2.5",
+        "version": "3.2.6",
         "type": "external",
         "description": "订阅转换（sub-web-modify 前端 + subconverter-ng 内置后端 + ACL4SSR 本地规则集）。把 Clash / Sing-Box / V2Ray / Surge / Quantumult X 等客户端的订阅链接在本机完成转换与规则拼装：转换后端、前端页面、外部配置 ini 与规则集全部随插件装在路由器上，同一端口提供，转换与规则拼装全程不需要访问外网，只有「拉取你自己的订阅链接」这一步需要网络可达。支持 vless（含 reality）、hysteria2、anytls、trojan、ss/ssr、vmess 等节点。",
-        "releasenotes": "3.2.5：修「转换出来的节点丢了 SNI，hysteria2 / tuic / anytls 连不上」。GLaDOS 这类机场的订阅把 TLS SNI 写在 peer= 上（v2ray 早期的写法，hysteria 家族一直沿用），而转换后端只在 vless / trojan / hysteria1 里回退读 peer，hysteria2 / tuic / anytls 只认 sni、vmess 的 JSON 只认 sni（再回退 host）——这类节点转换后没有 servername，客户端拿不到 SNI，TLS 与 reality 握手直接失败，表现成「订阅转出来一堆节点全都连不上」。现在统一按 sni → servername → serverName → peer 取第一个非空值（vless 用 servername= 的写法也一并认），vmess 按 sni → servername → peer → host 回退；另外 vless 的跳过证书校验补认 insecure 别名。3.2.4：修「外部配置报 404 导致整单失败」。ShellCrash 这类壳把订阅串里的 & 存成 \\&，从那里复制出来、或在页面里手工粘贴的 config 值，尾部常残留一个反斜杠；后端原样去请求，上游就把反斜杠当成路径字符返回 404，整个转换变成 502。现在 config 与 url 参数都会先净化（还原 \\& 与 \\/、反复剥离尾部反斜杠与空白），并且外部 ini 拉不到时按新增的 fetch.config_fallback 回退到内置本地预设（默认开启）—— 短链过期、被墙、写错都不再整单失败，日志里 config_fallback=true 即为本次走了回退。3.2.3：修「升级后刷新页面看不到生效」。入口 index.html 现在发 Cache-Control: no-store，带 hash 的 js/css 发一周长缓存。以前浏览器缓存了旧 index.html，就会一直去加载升级时已经删掉的旧 chunk（例如 app.4ca060bf.js），表现为改了没生效、生成链接还是旧逻辑。3.2.2：修「生成的订阅链接没有地址头」。后端地址留空（用路由器内置后端）时，页面拼出来的是「/sub?target=…」，只有路径、没有 http://主机:端口，复制到手机或别的电脑上打开就变成对方自己的域名。现在同源模式会用当前页面的 origin 补全，生成完整可复制的链接。3.2.1：修「插件页看不到图标」。爱快 3.7.26 的 plugins.sh 只扫 /usr/ikuai/www/plugins/<目录>/<目录>.json 来渲染插件列表，官方的 __emit_3726_tile_assets 只在开机时补这个文件，手工安装或升级后要等重启才出现 —— 现在 install.sh 自己会补 <name>.json 以及 docker/<name>.png、docker/<name>.html 三件套（幂等，已存在不覆盖），卸载时一并清理。3.2.0：修掉「节点转换成功但策略组和规则全空」。原因有两层：① sub-web 的远程配置短链（subapi.v1.mk/remoteconfig/…）返回的不是 ini，而是一行指向真 ini 的 URL，后端把它当 ini 解析后得到空配置 —— 现在后端会自动跟随最多 3 跳；② 真 ini 与其中几十条 ruleset 都指向 raw.githubusercontent.com，而该域名在很多网络里完全不可达（TLS 直接失败）—— 现在内置 GitHub 镜像改写（默认 testingcf / gcore 两个 jsDelivr 节点，按序回退），面板新增「GitHub 镜像」一栏可自行修改或清空。另外让页面里的「自定义 User-Agent」真正生效（后端此前丢掉了 diyua 参数），并把抓取超时从 30 秒放宽到 180 秒。3.1.0：补上 include / exclude / rename 三个节点筛选参数。3.0.0：后端换成 subconverter-ng，支持 vless reality / hysteria2；内置 ACL4SSR 本地规则集与 34 个预设 ini。2.0.0：首次内置后端。1.0.1：仅托管前端。",
-        "build": "202612221402",
+        "releasenotes": "3.2.6：修「爱快 4.0.318 升级后插件页运行状态一直显示读取中…」。4.0.318 的 /Action/call 返回信封改为 {code, message, results}，本插件页面此前按旧信封 {Result, Data} 解析，data.Result 为 undefined 导致回调不执行；现在两种信封都兼容（code→Result、results→Data）。3.2.5：修「转换出来的节点丢了 SNI，hysteria2 / tuic / anytls 连不上」。GLaDOS 这类机场的订阅把 TLS SNI 写在 peer= 上（v2ray 早期的写法，hysteria 家族一直沿用），而转换后端只在 vless / trojan / hysteria1 里回退读 peer，hysteria2 / tuic / anytls 只认 sni、vmess 的 JSON 只认 sni（再回退 host）——这类节点转换后没有 servername，客户端拿不到 SNI，TLS 与 reality 握手直接失败，表现成「订阅转出来一堆节点全都连不上」。现在统一按 sni → servername → serverName → peer 取第一个非空值（vless 用 servername= 的写法也一并认），vmess 按 sni → servername → peer → host 回退；另外 vless 的跳过证书校验补认 insecure 别名。3.2.4：修「外部配置报 404 导致整单失败」。ShellCrash 这类壳把订阅串里的 & 存成 \\&，从那里复制出来、或在页面里手工粘贴的 config 值，尾部常残留一个反斜杠；后端原样去请求，上游就把反斜杠当成路径字符返回 404，整个转换变成 502。现在 config 与 url 参数都会先净化（还原 \\& 与 \\/、反复剥离尾部反斜杠与空白），并且外部 ini 拉不到时按新增的 fetch.config_fallback 回退到内置本地预设（默认开启）—— 短链过期、被墙、写错都不再整单失败，日志里 config_fallback=true 即为本次走了回退。3.2.3：修「升级后刷新页面看不到生效」。入口 index.html 现在发 Cache-Control: no-store，带 hash 的 js/css 发一周长缓存。以前浏览器缓存了旧 index.html，就会一直去加载升级时已经删掉的旧 chunk（例如 app.4ca060bf.js），表现为改了没生效、生成链接还是旧逻辑。3.2.2：修「生成的订阅链接没有地址头」。后端地址留空（用路由器内置后端）时，页面拼出来的是「/sub?target=…」，只有路径、没有 http://主机:端口，复制到手机或别的电脑上打开就变成对方自己的域名。现在同源模式会用当前页面的 origin 补全，生成完整可复制的链接。3.2.1：修「插件页看不到图标」。爱快 3.7.26 的 plugins.sh 只扫 /usr/ikuai/www/plugins/<目录>/<目录>.json 来渲染插件列表，官方的 __emit_3726_tile_assets 只在开机时补这个文件，手工安装或升级后要等重启才出现 —— 现在 install.sh 自己会补 <name>.json 以及 docker/<name>.png、docker/<name>.html 三件套（幂等，已存在不覆盖），卸载时一并清理。3.2.0：修掉「节点转换成功但策略组和规则全空」。原因有两层：① sub-web 的远程配置短链（subapi.v1.mk/remoteconfig/…）返回的不是 ini，而是一行指向真 ini 的 URL，后端把它当 ini 解析后得到空配置 —— 现在后端会自动跟随最多 3 跳；② 真 ini 与其中几十条 ruleset 都指向 raw.githubusercontent.com，而该域名在很多网络里完全不可达（TLS 直接失败）—— 现在内置 GitHub 镜像改写（默认 testingcf / gcore 两个 jsDelivr 节点，按序回退），面板新增「GitHub 镜像」一栏可自行修改或清空。另外让页面里的「自定义 User-Agent」真正生效（后端此前丢掉了 diyua 参数），并把抓取超时从 30 秒放宽到 180 秒。3.1.0：补上 include / exclude / rename 三个节点筛选参数。3.0.0：后端换成 subconverter-ng，支持 vless reality / hysteria2；内置 ACL4SSR 本地规则集与 34 个预设 ini。2.0.0：首次内置后端。1.0.1：仅托管前端。",
+        "build": "202612221405",
         "compatibility": [
             "all"
         ]
@@ -50,7 +50,7 @@
         "type": "external",
         "description": "Tailscale 是一个基于 WireGuard 协议的 零配置 虚拟专用网络（VPN）解决方案，旨在为用户提供安全、简单和高效的网络连接。",
         "releasenotes": "",
-        "build": "202612221402",
+        "build": "202612221405",
         "compatibility": [
             "x86_64"
         ]
@@ -63,7 +63,7 @@
         "type": "external",
         "description": "扫描 PPPoE 服务器",
         "releasenotes": "",
-        "build": "202612221402",
+        "build": "202612221405",
         "compatibility": [
             "x86_64"
         ]
@@ -76,7 +76,7 @@
         "type": "external",
         "description": "VRemote服务配合相应的移动端App，可实现对路由器远程管理及网络共享等功能。",
         "releasenotes": "更新说明：<br>新增：新增通过服务器代理访问设备管理页面的功能。",
-        "build": "202612221402",
+        "build": "202612221405",
         "compatibility": [
             "all"
         ]
@@ -89,7 +89,7 @@
         "type": "external",
         "description": "GecoOS 集客 AC 是 GecoOS 操作系统中的一部分，主要用于提供集成管理的 无线局域网控制器(AC, Access Controller)。",
         "releasenotes": "2.3.1：移除未生效的内置API轻量面板（新版二进制token校验下无数据），插件页精简为：状态/端口自定义/原生管理面板入口(admin+gecoos)/启停。",
-        "build": "202612221402",
+        "build": "202612221405",
         "compatibility": [
             "x86_64"
         ]
@@ -102,7 +102,7 @@
         "type": "external",
         "description": "Socat (Socket CAT) 是一个功能强大的网络工具，它可以在不同类型的套接字（sockets）之间进行数据转发和代理。本插件可以实现将IPV6的端口转发到IPV4的端口。",
         "releasenotes": "",
-        "build": "202612221402",
+        "build": "202612221405",
         "compatibility": [
             "x86_64"
         ]
@@ -115,7 +115,7 @@
         "type": "external",
         "description": "smartdns - 一个本地DNS服务器，获取最快的网站IP，获得最佳上网体验，支持DoH，DoT。<br>详情查看:<a>https://github.com/pymumu/smartdns</a>",
         "releasenotes": "1. 新增开机自启动开关，重启路由器后自动恢复 SmartDNS 运行；2. start 增加防重复启动保护，升级/开机自动拉起时不会重复拉起进程",
-        "build": "202612221402",
+        "build": "202612221405",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -130,7 +130,7 @@
         "type": "external",
         "description": "FRPC 客户端用于连接 FRP 服务器（FRPS），将本地服务（如 Web 服务、SSH、RDP 等）暴露给外部网络。FRPC 会主动连接 FRPS，并通过隧道将内网的流量转发到 FRPS",
         "releasenotes": "1. 新增开机自启动开关，重启路由器后自动恢复 frpc 运行；2. 更新安装时先停止旧进程再拉起，避免重复启动；3.【1.3.1】start 对运行中实例改为重启语义（原“只杀不起”会让误触发 start 后服务永久消失）；4.【1.3.1】开机 WAN 未就绪时避免静默失败：配置模板出厂即带 loginFailExit = false（frpc 默认 true，连不上 frps 会直接退出，而开机拨号未完成正是此时）；对已存在的旧配置文件，start 时仍会自动补齐缺失项",
-        "build": "202612221402",
+        "build": "202612221405",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -145,7 +145,7 @@
         "type": "external",
         "description": "ShellCrash <br>Github地址：<a href=\"https://github.com/juewuy/ShellCrash\" target=\"_blank\">https://github.com/juewuy/ShellCrash</a><br>支持 sing-box/mihomo(clash.meta) 内核",
         "releasenotes": "更新说明：<br>【2.4.21 网页终端把账号密码显示出来（2.4.20 强制凭据后用户无从得知密码）】<br>1、问题：2.4.20 给 ttyd 加了 -c 强制 Basic 凭据（堵住局域网无鉴权 root shell），但面板的「高级模式」仍然只是window.open(\"http://主机:2222/\")，浏览器弹出登录框时用户根本不知道账号密码是什么——密码是随机生成后写进 configs/ttyd_cred 的，面板不显示、也没有任何提示。11.1 实测用户反馈「打不开ttyd了，根本没账号密码呀」。<br>2、本版 show 接口新增回传 ttydUser / ttydPass 两个字段：调用幂等的 ttyd_cred()（文件在则原样返回、不在才生成一次并写回持久区 0600），因此查看面板不会改掉已有密码，也不会启动 ttyd。<br>3、面板新增一行「终端账号 / 终端密码」（仅 ttyd 可用时显示）+「复制账号密码」按钮（clipboard API 不可用时用 textarea+execCommand 兜底，爱快面板是 http 明文页，必须兜底）。<br>4、点「高级模式」时先弹窗告知账号密码，确认后再打开终端窗口；弹窗里由用户点按钮触发 window.open，顺带解决原先前置 window.open 被浏览器拦截的问题。<br>5、帮助提示补充：凭据保存在 configs/ttyd_cred，重启不丢；想改成自己的密码，把该文件内容改成「用户名:密码」（长度≥9）即可，下次启动 ttyd 生效。<br>6、注意：凭据仍然只保护网页终端(2222)。管理面板 :9999 与控制端口在未设置 secret 时依然对局域网无鉴权（2.4.20 起启动时会写一条安全提示到日志），本次未改动其行为。<br>—————— 以下为 2.4.20 更新说明 ——————<br>【2.4.20 修 2.4.19 遗留的两处 watchdog 硬编码/不展开 bug + 网页终端强制凭据（安全）】<br>1、问题一（策略组守护发了错的东西）：starts/start_legacy_wd.sh 的策略组守护段对 16 个策略组逐个下发 `curl -X PUT -d '{\"name\":\"$FIRST\"}'` —— 单引号里的 $FIRST 不会被 shell 展开，实际发出去的字面量就是 $FIRST。后果：任何「当前选中 DIRECT 但组内首个成员不是 DIRECT」的策略组，内核收到的是一次指向不存在的节点 $FIRST 的切换请求，必然失败（而且失败被 >/dev/null 2>&1 吞掉），这段守护从加进来起就没生效过。本版改为双引号 `-d \"{\\\"name\\\":\\\"$FIRST\\\"}\"`，并实测 POST body 正确。<br>2、问题二（同一段把控制端口写死 9999）：策略组守护的 17 处 URL 一律写死 http://127.0.0.1:9999/proxies。db_port 虽由 get_config.sh 兜底为 9999，但用户一旦在面板改过端口，守护就整体打在空气上。本版统一改为 ${db_port:-9999}。<br>3、问题三（规则自愈段把端口写死）：规则完整性守护用字面量 7892 判「劫持规则在不在」、用 7890 探「代理通不通」。11.1 生产机这两个值恰好等于默认值所以看不出问题，但用户改过 redir_port/mix_port 后，该段会永远判定『劫持规则缺失』并每分钟跑一次 fw_start.sh 重建规则。本版改为 ${redir_port:-7892} / ${mix_port:-7890}。<br>4、问题四（网页终端无凭据 = 局域网内可拿 root shell，本次最严重）：面板「高级模式」按钮拉起的 ttyd 监听 0.0.0.0:2222，跑的是 bin/menu.sh（root，且 chroot 内 bin 是 bind 回去的，等于设备自身根文件系统），而启动参数里没有 -c。11.1 实测 http://192.168.11.1:2222/token 返回 {\"token\":\"\"}，同一网段任何人打开浏览器即得 root shell。本版在 script/service.sh 新增 ttyd_cred()：优先读持久区 configs/ttyd_cred（形如 user:pass，0600），没有则随机生成一次并写回（重启不丢）；configs 不可写时退回本次进程内的随机口令——绝不无凭据启动。chroot 路径（service_exec.sh）与主机回退路径两条都带 -c。凭据可在 系统-文件管理 里查看 configs/ttyd_cred。<br>5、问题五（控制端口无鉴权的可见性）：external-controller 监听 :$db_port 且 allow-lan=true，secret 为空时LAN 内任何人可直接调 /configs、/proxies。本版只在 secret 为空时于启动日志写一条安全提示，<b>不自动改用户配置</b>（自动生成 secret 会让面板与脚本里的推送/还原链路全部 401，属行为变更，留待用户决定）。<br>6、影响面：改动全部落在 watchdog（每分钟跑的自愈脚本，无状态）、ttyd 启动函数、start.sh 的一行日志。正常启动路径产出的内核配置、防火墙规则、crontab 逐字节不变。回退到 2.4.19 即可。<br>7、验证：① 4 个改动文件 bash -n / BusyBox ash 语法检查全过；② ttyd_cred() 单独跑了幂等、自定义、脏文件、长度下限四组用例；③ 出包校验 _verify2420.py 解包后逐项断言（含『单引号写法 0 残留』『9999 字面量 0 残留』）；④ 11.1 真机跑 BusyBox v1.23.2 的 awk/tr/sed 复算凭据函数，结果一致；⑤ 真机升级安装后复检 ttyd 需认证。更新说明：<br>【2.4.19 修「重启后内核在跑、就是不代理」—— 真停服不再拆守护行，规则自愈常驻】<br>1、现象（11.1 2026-10-07 实测）：添加自定义规则后重启服务，内核在跑、7890 也通，但局域网不代理；/etc/crontabs/root 里本插件三行只剩 104 一行，而 /etc/crontabs/cron.d/shellcrash 三行完好。<br>2、根因一：start.sh 的真停服分支（cronload | grep -vE '^$|start_legacy_wd.sh|运行时每'）把 watchdog 守护行和「运行时每10分钟保存」行从 root 滤掉。而 start_legacy_wd.sh:138-147 的「劫持规则缺失但代理已通就自动重建规则」自愈恰好在 watchdog 里——守护行没了，自愈永远等不到触发者。<br>3、根因二：同一场景里 afstart 跑到「写 crash_start_time」（第 60 行）之后、后台段（web_restore / 服务已启动日志 / install_crons）之前异常退出，劫持规则没装上、cron 也没重登（原因无法稳定复现；本轮先把结果兜住，不让它成为永久断网）。<br>4、改动一（start.sh）：真停服不再删 root 里的守护行，改为写停用标记 $TMPDIR/.sc_stopped；start/restart 启动时清除标记。watchdog 行常驻 root。<br>5、改动二（start_legacy_wd.sh）：见 .sc_stopped 标记即退出（不重启用户刚停掉的服务）；规则自愈段在其上方，不受影响。<br>6、改动三（afstart.sh）：成功分支在最前面就 install_crons（幂等），后续步骤即使异常退出，root 里守护行也已就位。<br>7、根因三（2.4.19 复验时才发现，与现象同源）：start_legacy_wd.sh 由 cron 裸跑（* * * * * /bin/sh .../start_legacy_wd.sh shellcrash），此前从头到尾没有加载过任何 lib —— logger 函数不存在（所以自愈即使生效也看不到日志）、PATH 未补全、TMPDIR 与 redir_port/fwmark/table 等端口默认值全部缺失；而且规则自愈段用的是【子进程】执行 fw_start.sh，cfg 变量没有 export，子进程里 firewall_mod/redir_mod/host_ipv4 全是空字符串 ⇒ fw_start.sh「=iptables」「=nftables」两个分支都不成立，一条规则都不写。11.1 实测：自愈的三项判定（内核在跑 / 劫持规则缺 / 代理已通）全部通过，而 nat、mangle 恒为 0。2.4.18 及更早版本里 watchdog 行被真停服滤掉、自愈从未被触发，所以这条僵尸路径一直没暴露。<br>8、改动四（start_legacy_wd.sh + fw_start.sh）：watchdog 顶部统一加载 get_config.sh（含 sc_path.sh 的 PATH、command.env 的 TMPDIR、ShellCrash.cfg、端口/mark/table 缺省值）与 logger.sh；规则自愈段改用 . 同进程 source fw_start.sh（与 afstart.sh 的调用方式对齐），并置 SC_FW_SOURCED=1（守卫失败只 return 1，不 exit 掉 watchdog 后续逻辑）与 SC_FW_WD=1（告知 fw_start.sh 这是 watchdog 路径，连通性守卫仍只测 1 次，避免与下一次每分钟的守护重叠）。11.1 干净 cron 环境实测：清掉劫持规则后执行 watchdog，1 秒内 nat=3/mangle=3、代理 204，日志出现「劫持规则缺失但代理已通，自动重建防火墙规则」。<br>9、影响：仅改变「真停服后的 cron 内容」与「启动失败的兜底路径」，正常启动产出的 crontab 不变；配合 watchdog 每分钟自愈，任何「规则缺 + 代理通」状态最长 1 分钟自动恢复。回退到 2.4.18 即可。<br>更新说明：<br>【2.4.18 本地面板 + 数据文件持久化 —— tmpfs bin 设备重启不再丢面板/规则/Geo 数据】<br>1、现象（11.1/13.1 实测）：这类设备 bin 整个是 tmpfs（mount 可见 tmpfs bind），重启即清、从 ipk 重新解包。用户通过「更新-9-4」装的本地面板（如 yacd/zashboard）只存在 tmpfs bin/ui 里，重启只剩包内默认面板；ruleset/cn.mrs、Country.mmdb、GeoSite.dat、cn_ip.txt 等每次开机重新联网下载（日志「未找到ruleset/cn.mrs文件，正在下载！」）。<br>2、根因一（面板）：bin/menus/9_upgrade.sh 装面板前 `rm -rf \"$BINDIR\"/ui`，把 install.sh 建的持久区软链（bin/ui -&gt; /etc/mnt/plugins/configs/shellcrash/ui）一并删掉，面板落进 tmpfs，重启即丢。<br>3、根因二（数据）：Geo/规则文件是 check_geo 运行时下载到 BINDIR（tmpfs），没有任何持久副本。<br>4、改动一（新库 bin/libs/data_persist.sh）：面板与数据文件快照到持久区 /etc/log/ikuai/plugin-data/shellcrash/data（sda5，重启不丢）。面板快照带 .db_type 标记：没标记（用户从未装过面板）就什么都不做，行为与旧版完全一致。<br>5、改动二（9_upgrade.sh）：装面板改用 ui_reset_dir（软链只清内容保软链，真目录才整删），tar 解包沿软链写进持久区；装完立即 ui_snapshot 入持久区。<br>6、改动三（check_geo.sh）：下载前先 dp_restore（有持久副本就不联网），下载成功后 dp_save 立即入持久区。<br>7、改动四（service.sh/bfstart.sh）：启动路径幂等 ui_restore + 回填数据文件（双保险）。<br>8、影响：仅 tmpfs bin 设备重启后行为变化（面板/数据自动回来）；bin 持久的老设备快照/恢复幂等覆盖、行为不变。回退到 2.4.17 即可。<br>更新说明：<br>【2.4.17 适配「bin 目录在 tmpfs」的设备 —— 换过的内核重启不再丢失，设置与功能正常切换并持久化】<br>1、现象（爱快 13.1 实测）：升级/安装 2.4.16 后重启，代理起不来，日志反复报「自定义配置文件校验失败！已中止启动以避免内核假运行导致断网！」。<br>2、根因：这类设备 /etc/disk/plugins/.../bin 整个是 tmpfs（mount 可见 tmpfs bind），重启即清、从 ipk 重新解包。用户之前通过面板换过/下载过的 meta（mihomo）内核只存在于 bin 里，重启后只剩包内随附的 sing-box 内核；而持久化配置文件 ShellCrash.cfg 里保存的 crashcore=meta 没变 —— 于是启动走了 clash 分支生成 yaml，却拿 sing-box 二进制按 clash 语法校验，必然失败；watchdog 每分钟重试、永远起不来。<br>3、改动一（新库 bin/libs/core_persist.sh）：换核成功后（core_check）把内核包按类型另存一份到持久区 /etc/log/ikuai/plugin-data/shellcrash/cores/（sda5 磁盘分区，重启不丢）；启动时（check_core） 先探测当前内核类型，与 cfg 的 crashcore 不匹配就从持久区恢复匹配的内核，持久区没有再联网下载。11.1 这类 bin 持久的设备行为完全不变。<br>4、改动二（install.sh）：command.env 的 COMMAND 不再无条件写 sing-box 语法，改为按 cfg 的 crashcore 选择：sing-box 系用 `CrashCore run -D ... -C ...`，meta/clash 系用 `CrashCore -d ... -f config.yaml`，否则 meta 内核收到 sing-box 的 run 子命令会直接报错。<br>5、影响：仅对「bin 在 tmpfs 且 cfg 内核类型与随包二进制不同」的设备产生行为变化；其余设备（含 11.1 生产机，cfg=singboxr）启动路径逐字节不变。回退到 2.4.16 即可。<br>更新说明：<br>【2.4.16 修「启动失败之后代理再也起不来」—— 启动失败处理器亲手拆掉了唯一能救它的守护进程】<br>1、现象：核心一旦启动失败（例如上游订阅出问题），代理不只是当时不通，而是**从此不会自愈**，要等到次日 00:00 爱快重新聚合 crontab 才可能恢复；同时 /etc/crontabs/root 里那行保守模式守护进程（start_legacy_wd.sh）和「运行时每10分钟自动保存面板配置」会凭空消失。<br>2、根因（自锁死结）：bin/starts/start_error.sh 末行无条件执行 `\"$CRASHDIR\"/start.sh stop`。不带 SC_PRE_START 的 stop 是**真停服**，会走到 start.sh 的过滤分支 `grep -vE '^$|start_legacy_wd.sh|运行时每'`，把 watchdog 行和运行时保存行从 /etc/crontabs/root 里滤掉 —— 而 watchdog 恰恰是唯一能在核心起不来时把它重新拉起来的东西。于是形成死结：核心起不来 → 失败处理器停服 → 守护进程被删 → 再也没人重试。<br>3、改动一：start_error.sh 末尾改为 `SC_PRE_START=1 \"$CRASHDIR\"/start.sh stop`（与 start/restart 分支里已有的两处调用一致）。防火墙与路由规则照旧停掉，但保留定时任务，把「接下来交给 watchdog 重试」这条命脉留给它自己。<br>4、根因二：保守模式判定写的是 `= ON`，而爱快 cfg 里实际存的是「已开启」，所以 watchdog 行在 afstart 里从来就没被装进去过。改动二：afstart.sh 里把判定归一化（ON 或 已开启都算开启），后续所有相关判断统一改用归一化结果。<br>5、改动三：把 crontab 装配抽成 install_crons()，成功分支与失败分支各调用一次 —— **失败分支也重装 cron**，这是上述自锁死结的正解；装配仍是「读现有 crontab → 展开 $CRASHDIR → 追加 → awk 去重」，不做激进过滤。<br>6、影响：只在「核心启动失败」这一条路径上生效，正常启动产出的 crontab 逐字节不变（已用设备真实 crontab 做过不动点验证：以当前 root 为输入，装配结果与原文件逐字节相同）。回退到 2.4.15 即可。<br>更新说明：<br>【2.4.15 修「每天 8 点订阅更新后代理全天断掉」—— ECS 网段取不到却硬写进 dns.json】<br>1、现象：每天 08:00 的订阅更新任务本身显示「执行成功」，但紧接着核心启动失败，日志里是一行<br>`FATAL[0000] decode config at /tmp/ShellCrash/jsons/dns.json: dns.client_subnet: netip.ParsePrefix(\"\"): no '/'`，<br>之后 watchdog 每次把它拉起来、每次又立刻死，7890 端口不再监听，代理全天不可用。<br>2、根因：bin/starts/singbox_modify.sh 里 ECS（EDNS Client Subnet，CDN 分流优化）那一段没有判空，而 bin/libs/get_ecsip.sh 取公网 IP 的三个站点（members.3322.org / 4.ipw.cn / ipinfo.io）在网络抖动时会全部失败，于是 ecs_address 是空的，却照样拼成 client_subnet 键写进 dns.json（值是空串）。sing-box 1.12+ 对空 CIDR 是直接 FATAL 的。同一份逻辑在 Clash 那条路（clash_modify.sh）本来就有判空，sing-box 这条路漏了。<br>3、改动一（对齐 Clash 分支）：ECS 段加 if [ -n \"$ecs_address\" ]; then … else client_subnet=''; logger 打日志; fi。取不到就整条跳过，dns.json 里根本不会出现 client_subnet 这个键，服务照常起来；ECS 本来只是 CDN 选路优化，跳过不影响代理可用性。<br>4、改动二（顺手堵住「取到脏值」）：get_ecsip.sh 在拼网段前做一次形态校验——只认「单独一个字段、四个数字段、每段小于 256」的 IPv4，带前导空行/尾随换行/HTML 残片/多地址拼接的一律当作没取到。另外把 resolv.conf 那条取址路径收紧成「wan 段恰好只有一条 nameserver 才采用」：nameserver 是 DNS 服务器地址而不是出口公网 IP，旧代码用 printf 把多条拼起来会拼出 1.1.1.1 8.8.8.8.0/24 这种非法前缀（一样 FATAL），而只取其中一条虽能凑出合法前缀、语义却是错的，不如直接跳过走公网查询。<br>5、影响：只在「ECS 取不到」这一种情况下生效（此前该情况下服务必然起不来），正常取到 IP 时行为完全不变；回退到 2.4.14 即可。<br>更新说明：<br>【2.4.14 修「重启服务时刷出的 crontab 报错」+「宿主 crontab 里多出来的死行」】<br>1、问题一（刷屏报错）：用户界面里选「重启服务」，进度里会打一行 `crontab: can't open 'root': No such file or directory`。这句话不是爱快报的，是插件自己打的：bin/libs/set_cron.sh 的 cronload() 直接 `crontab -l`、没重定向 stderr；而插件有一部分逻辑跑在 chroot 里，chroot 的 /etc/crontabs 是 iKuai 每次开机在 tmpfs 上新建的空目录（chrootmgt 只 mkdir -p 这个目录，不会建当前用户的 spool 文件），于是开机后第一次动定时任务就必然报这一句。真机复现：`crontab -c /tmp/空目录 -l` 输出的错误一字不差（BusyBox 消息里的 root 是该目录下当前用户的 spool 文件名，不是传入的文件名）。对宿主 crontab 零影响，属噪音。<br>2、问题二（真有一条死行）：宿主 /etc/crontabs/root 里多出一行 `*/10 * * * * $CRASHDIR/task/task.sh 106 运行时每10分钟自动保存面板配置`，其中 $CRASHDIR 是没展开的字面量——crond 的环境里没有这个变量，于是每 10 分钟实际去执行 /task/task.sh（不存在），而爱快的 crond 是 `crond -L /dev/null`，连报错都看不到。来源：包内 bin/task/running 存的就是这行字面量，bin/starts/afstart.sh 读它时用裸 cat 原样灌进 crontab。真正的 106 任务走的是 script/service.sh 写进 /etc/crontabs/cron.d/shellcrash 的绝对路径那行，一直是好的（日志里能看到「任务【运行时每10分钟自动保存面板配置】执行成功」）。注：官方 1.9.4 源码树里根本没有 bin/task/running 这个文件，它是插件模板自带的，2.1.14 起就有（解包 2.1.14 的同名文件内容逐字相同），所以这不是 2.4.x 的回归。<br>3、修法一：cronload() 里的 `crontab -l` 改成 `crontab -l 2>/dev/null`。只静默「列出」，cronadd() 的 `crontab <file>` 保持不静默——写入失败必须让人看见，那才是真问题。<br>4、修法二：afstart 读入 task/cron 与 task/running 时先展开字面量：用 sed 把行内的 [$]CRASHDIR （也就是未展开的 $CRASHDIR）替换成实际的绝对路径，形如 sed 「s#(把 [$]CRASHDIR 换成实际路径)#(实际路径)#g」，其中模式写成 [$] 字符组而不是裸 $——双引号里 $ 会被 shell 吃掉且在 sed 里含义有歧义，[$] 则在任何 sed 下都是无歧义的字面量匹配（sed 只在模式末尾把 $ 当行尾锚）。展开后这行与 service.sh 写进 cron.d 的 106 那行逐字相同，紧接着的 去重 awk（逐字重复的行只留一条）会把它合并：不重复执行，也不会留下死行；用户自己写在「条件任务」里的行同样被展开，不再有同类隐患。<br>5、残留死行的清理由 service.sh 的 ensure_shellcrash_crons() 负责：它按爱快的聚合方式（cat cron.d/* 去空行）重建并推送 root，装机后第一次起服务时旧死行即被覆盖清除，新代码不再补回。全程不发 SIGHUP，只用 crontab <file> 重载，不会波及爱快自己的定时任务。<br>6、验证：① 新增单测 _t_2414.sh，36 项断言全过（含展开结果与 service.sh 的 106 模板逐字相同、去重后只有 1 条、爱快任务行与守护进程行不丢、已展开的存量行幂等）；② 在 11.1 生产机的 /tmp 沙箱用真机 BusyBox v1.23.2 的 sed/awk/crontab 跑 boxtest 50 项全过，其中用真实宿主 crontab（24 行）+ 真实 cron.d 聚合（23 行）+ 设备上真实的 task/running 跑升级后形态：写回结果与聚合逐字节相同、字面量 0 条、106 绝对路径 1 条、爱快自有任务 19 条一个没少；宿主 crontab 全程只读（首尾 md5 一致，crond 未受影响）；③ 出包校验 _verify2414.py 全过。<br>【2.4.13 修「重启后爱快面板选的节点变回默认」（本版本核心）】<br>1、问题：重启后内核里各「节点选择/自动选择」组一律回到组的第一个节点，用户上一次在面板上选的节点丢失。根因不是内核参数：内核配置里没有 experimental.cache_file，13 个 json 里一个「default」都没有，选择器状态只活在内核内存里（内核二进制其实支持 store_selected/cache_file，只是模板没生成），所以每次启动都必然回组首项；此前唯一的靠山是 configs/web_save 存档 + 启动时还原，而这条链有两个断点。<br>2、断点一（根因）：官方 1.9.4 的 bin/libs/web_save.sh 在「本次取样为空」时会执行 `> configs/web_save` 把存档清成 0 字节（上游注释：空文件时移除旧文件）。开机后头一次定时取样（任务 106，每 10 分钟一次）常常撞在内核还没起来的窗口（本机 start_delay=60，开机后要等 60 秒才拉起内核），于是空采样把好存档抹掉，afstart 里的 `[ -s configs/web_save ]` 不再成立 ⇒ 永不还原。2.1.14 用的是合并脚本，它的 web_save 收尾只有 if 没有 else，空采样绝不动存档，所以老版本没露过这个问题；rebase 到官方 1.9.4 时把这行 else 一起带进来了（技能里也没记这条经验，所以没人拦）。<br>3、断点二：还原是 `web_restore >/dev/null 2>&1 &` 的静默后台调用，逐条 PUT 之后不回读、不重试、失败也没有任何日志，还原成功与否无从知晓。<br>4、修法（只加固脚本，不改内核参数）：① web_save 先把 Clash API 的原始响应落盘，采样失败（API 无响应或返回空）时保留原存档，并记一条同因去重日志，绝不覆盖；② 只有在确实取到 Selector 组、且组内确实没有任何自定义选择时才清空存档（保留官方语义，避免用户主动撤销自定义选择后旧存档被无限期沿用）；③ web_restore 先等面板数据就绪（最多 20 秒），逐条推送后回读核对（回读按 now 字段取值再比较，兼容真机单组接口的缩进 JSON——列表接口是紧凑 JSON，单组接口则带空格，直接匹配字面串会恒判失败），失败 2 秒后重试 1 次，最后汇总「面板选择已还原：成功 n/m 项（失败 k 项）」，成功与失败都写进 ShellCrash.log。<br>5、验证：① 单测 _t_2413.sh 45 项断言全过——含「API 无响应时存档逐字节不变」「取样到无自定义选择时才清空」「回读失败重试一次」「就绪超时后仍尝试还原」以及用真实 get_save/put_save + 假 curl 跑的端到端用例；② 在 11.1 生产机的 /tmp 沙箱里用真机 BusyBox v1.23.2 + 真内核 API 跑 boxtest 验收 45 项全过——含用出包原样字节在真机只读采样并与线上存档逐字节一致、把脚本里 127.0.0.1 换成测试主机地址后跑还原成功/失败/超时三类用例（全程未改线上任何配置与服务）；③ 出包校验 _verify2413.py 全过。<br>【2.4.12 修「AGH 存活判定恒假」+ 脏 DNS 值规整（本版本核心）】<br>1、问题：v2.1.12 起守卫用 `nc -z 127.0.0.1 5353` 判断 AdGuardHome 的 DNS 端口是否在监听，而爱快自带的是 BusyBox 的 nc，根本不支持 -z（报 nc: invalid option -- z）⇒ 判定恒假：①「检测到 AGH 就把基础 DNS 指过去」成了死代码，永远写不进去；②每次服务启动反而走 else，把干净的 dns_nameserver='127.0.0.1:5353' 删掉！线上 11.1 没被删纯属巧合——cfg 里的值是脏的（127.0.0.1 与 5353 之间夹着半截全角冒号的残留字节 0xEF），精确字面匹配失败才躲过。<br>2、另一个误判来源：AGH 实际绑在 IPv6 的 :: 上（/proc/net/udp6 与 /proc/net/tcp6 均可见，fd 属于 AdGuardHome；bindv6only=0，IPv4 也能连），netstat -an | grep 5353 看不到监听，与 sing-box 7890 只出现在 /proc/net/tcp6 是同一个坑。<br>3、修法：存活判定改为 pid 存活 +（nc -w 2 127.0.0.1 5353 连接式探测成功 或 /proc/net/{tcp,tcp6,udp,udp6} 里真有本地地址监听 5353）；把「指向本机 AGH 但写法不干净」的值（如带 0xEF 的 127.0.0.1?:5353）规整成规范的 127.0.0.1:5353（改前备份 configs/ShellCrash.cfg.bak_dns），而不是删掉；只有 AGH 确实不通时才撤行（同样先备份）。撤行后由自带默认值兜底。<br>4、实测（真机 BusyBox v1.23.2）：nc -z 报错 rc=1、nc -w 2 rc=0；AGH 的 querylog 持续写入且含局域网客户端查询记录；宽松正则在带 0xEF 的真行上命中、对 223.5.5.5 / 1.1.1.1, 8.8.8.8 零误伤；规整后连跑两次幂等。<br>【2.4.11 根治开机后「表面正常但不代理」+ 守护进程行被「启动前的清理」误删（本版本核心）】<br>1、现象：11.1 重启设备后，内核在跑、7890 端口通、面板一切正常，但局域网完全不代理；手动点一次「重启服务」立刻恢复。<br>2、证据链（11.1 实测）：开机时 WAN 未就绪 → 21:20:34 网络检测打印「当前设备无法连接网络，已停止启动！」；21:22:00 一条【宿主侧】ShellCrash 启动路径因为已经有内核在跑，先走了 bin/start.sh:38 的 `$0 stop`（禁止多实例），而 stop 分支的 `cronload | grep -vE '^$|start_legacy_wd.sh|运行时每' | cronadd` 把 /etc/crontabs/root 里本插件的守护进程行和「运行时每10分钟保存」行一起滤掉，只剩 104 那一行（root mtime 21:22、grep -c shellcrash = 1；而 cron.d/shellcrash 三行完好）；21:22:38 同一次启动里 afstart 用 `. ` source 了 starts/fw_start.sh，它的【断网防御】连通性守卫测试失败 → `exit 1` 不但跳过了劫持规则，还把【调用者 afstart 一起杀掉】，afstart 后面「写 crash_start_time / 重登 cron 三行 / 同步 ntp / 加载条件任务」全部没执行。于是：没有劫持规则 + 没有守护进程行 → start_legacy_wd.sh:137-147 那条「劫持规则缺失但代理已通就自动重建规则」的自愈永远等不到触发者，只能人工重启，或等次日 00:00 ikuai 用 cron.d/* 重新聚合 root。<br>3、修法（四处，都是「被 source 时不能把调用者带走」这类问题的根治）：<br>① bin/starts/fw_start.sh：两道守卫改为——被 source 时 `return 1`（只结束本文件），被执行时仍 `exit 1`（start_legacy_wd.sh:144 直接跑本文件的语义完全不变）；由调用者用 SC_FW_SOURCED=1 告知（故意不 export，子进程看不到）。同时把连通性测试改为限次重试：source 场景 3 次（最长 3×10+2×8=46 秒）吃掉「WAN 比插件晚通十几秒」的竞态，被 watchdog 执行时只测 1 次（它每分钟都会再来）。<br>② bin/starts/afstart.sh：source fw_start.sh 之前置 SC_FW_SOURCED=1。<br>③ bin/start.sh：区分「真停服务」和「起服务前先清旧实例」。后者（start 分支的禁止多实例、restart 分支）用 SC_PRE_START=1 传给 stop，stop 便不再清理定时任务——守护进程行不会在启动过程中被自己删掉；用户真的点「停止服务」时行为不变（照旧清理，否则 watchdog 会把刚停掉的服务又拉起来）。<br>④ script/service.sh：新增 schedule_cron_reassert()，start 之后按 +70/+150/+300 秒各重登一次 cron（仍走 cron.d 权威 + 聚合推送，5 分钟内只排一轮），把「分钟级恢复」补上：即使将来还有别的路径改写 root，也能自动回到三行齐全。<br>【2.4.10 让 chroot applet 补齐在每次开机后自愈（2.4.9 版仍在重启后退化）】<br>1、现象：2.4.9 已把 2.1.14 的 v2.1.9「chroot 内缺 busybox applet」补齐，但那只在安装时做一次；设备一重启，chroot 就被 ikuai 用固定清单重建，tr/gzip/logger/base64/modprobe/sysctl/readlink/xargs 又全部消失，crash 菜单「防火墙-自定义网段」会再报 tr: not found。<br>2、原因：chroot 位于 /tmp/iktmp/chroot（tmpfs），开机时 /usr/ikuai/script/rc:262 的 boot_load_sync plugins.sh 会调用 chrootmgt 的 build_chroot() 重建它，而那份 binary 清单里本来就没有上述 applet（宿主 busybox --list 有 165 个，chroot 只装其中一部分）。2.1.14 同样只在 install.sh 里补一次，所以它也有一模一样的重启退化。<br>3、修法：新增 ensure_chroot_busybox_applets()，在 service.sh 的 start() 里、ensure_chroot_plugin_data 之后幂等执行（chroot 内无 busybox 或宿主无 busybox 时直接返回；已有的命令一律不覆盖；本轮新增 0 个时不写日志）。这与 2.4.8 把 chroot 数据可见性 bind 同时放进 install.sh 与 service.sh 是同一个思路——开机路径必须自己修自己。<br>【2.4.9 修复守护进程被 ikuai 聚合冲掉 + 补齐 4 处 2.1.14 早已解决的老坑（本版本核心）】<br>1、现象：2.4.8 装上 11.1 后立刻复现——/etc/crontabs/root 里本插件三行只剩 104 那一行，还多出一条 $CRASHDIR 没展开的死行；而 /etc/crontabs/cron.d/shellcrash 里三行完好。守护进程（watchdog）整行丢失，意味着内核挂掉后没人拉，要等第二天 0 点 ikuai 重新聚合才恢复，中间这段等于没有守护。<br>2、原因：实测 root 与 cat /etc/crontabs/cron.d/* 内容完全一致（各 23 行，仅排序不同，cron.d 按字母序聚合）。即 root 只是 cron.d/* 的派生物，会被 ikuai 随时重建（夜间聚合、框架 crond_commit()、内核内部 set_cron.sh 的 cronset 读-改-写）。2.4.5~2.4.8 把三行直接往 root 末尾追加，等于写在副本上，重建即丢失。这正是 2.1.14 在注释里早就写明的结论。<br>3、修法：采纳 2.1.14 的 setup_cron 设计——只维护 cron.d/shellcrash（权威存放点），再用与 ikuai 完全相同的聚合方式重建 root，并按 crontab 推送让 crond 重读。service.sh 与 install.sh 两处写法完全一致。卸载时同样撤掉 cron.d/shellcrash 并重聚合（原先完全没清，卸载后 crond 还在每分钟跑已删除的路径）。<br>4、AdGuardHome 存活校验（2.1.14 的 v2.1.12 修复）：原先只看 pidof，AGH 进程还活着但 5353 端口已经不监听时，仍然会把基础 DNS 指过去。11.1 实测正踩在这个状态：pid 6776 在跑、nc -z 127.0.0.1 5353 不通、而 cfg 里已经写着 dns_nameserver=127.0.0.1:5353，等于把 DNS 指向死服务。改为 pid 存活 + 端口可连双条件，不满足则撤掉该行。<br>5、面板持久化（2.1.14 的 v2.1.10 修复）：原先只 rm -rf bin/configs 就建软链，当 bin/ui 是包内真目录时软链会被建到目录里面。11.1 实测 bin/ui 成了 440K 真目录（里面还有个没用的 bin/ui/ui），持久区 ui 只有 1.0K，包内默认面板从没种进去。改为先补种持久区、再删包内真目录、最后才软链，补种时不覆盖持久区已有文件。<br>6、chroot 命令补齐（2.1.14 的 v2.1.9 修复）：原先只在插件 bin 目录里造垫片靠 PATH 生效，覆盖不到其它调用路径。实测 chroot 内 tr / timeout / gzip / sysctl / modprobe / base64 / xargs / readlink / ip6tables / logger 全部 command -v 找不到（日志轮转、配置解压、内核模块、订阅 base64 解码都会用到）。改为把 busybox 支持的 applet 直接软链进 chroot/bin，只补缺失的、绝不覆盖 chroot 里已有的真实命令。<br>【2.4.8 修复重启被误判「未找到配置文件」而重新下载订阅（本版本核心）】<br>1、现象：每次重启服务，日志里都会出现「未找到配置文件，正在下载！」，紧接着「正在连接服务器获取【singbox】配置文件」，整轮重启要 47 秒才起得来。而本地配置一直都在（约 2MB），并非真的缺失。<br>2、原因：爱快框架把 configs/shellcrash/jsons 做成了指向 /etc/log/ikuai/plugin-data/shellcrash/jsons 的软链——因为配置分区 /etc/mnt 整个只有 43MB 且全机插件共用，框架把大文件挪到了 /etc/log 所在的 sda5。但框架给 chroot 只挂载了 configs/shellcrash 这一层（/dev/sda3），/etc/log 整层没有挂进去。于是 chroot 内顺着软链走到最后一步就断了，内核启动流程算出的 core_config 不存在，转而重新下载订阅。<br>3、危害：一是重启变慢（多花 34 秒）；二是更严重的可用性问题——一旦订阅地址不可达，本地明明存着可用配置，服务却起不来，等于把启动绑在了外网上。<br>4、修法：按框架同样的手法补一条 bind，把 /etc/log/ikuai/plugin-data/shellcrash 挂到 chroot 内的同名路径，让软链解析得通。不改框架行为、不动数据存放位置（配置仍写在 sda5），只把缺的那一层挂进去。install.sh（安装/升级时）与启动流程（开机自启时 chroot 已重建，必须再挂一次）两处都补，且做成幂等：已挂载就直接跳过，框架未启用 plugin-data 时也直接跳过。<br>5、实测效果：11.1 线上（19:58 应用）重启耗时由 47 秒降到 13 秒，「未找到配置文件」与「正在连接服务器获取」各出现 0 次，代理、面板、守护进程均正常。<br><br>【2.4.7 修复内核日志撑爆内存（本版本核心，紧急）】<br>1、现象：2.4.4 起内核日志落盘后，日志文件会持续变大。11.1 线上实测增速约 683KB/分钟（≈40MB/小时），因为 sing-box 默认按 info 级别给【每一条连接】打 3 行日志。<br>2、危害：日志写在 /tmp/ShellCrash/ 下，而 /tmp 是 tmpfs，占的就是运行内存。持续增长会在约 40 小时内把 1.9G 的 /tmp 写满，届时 sing-box 写日志失败，且整机 tmpfs 上的其他插件一并受影响。<br>3、原因一（级别写死 info）：生成 log.json 的模板里级别固定是 info，只有 start.sh debug &lt;level&gt; 调试模式才会改。本版把默认级别降为 warn——崩溃、超时、配置错误等异常一定在 warn 及以上，2.4.4 想要的取证能力完全保留，只是不再被每条连接的噪声淹没。需要完整日志仍可用“调试”功能手动指定级别。<br>4、原因二（轮转写法有坑）：原代码在超过 512KB 时用 rm -f 删除。但内核进程已经持有该文件的句柄，此时 rm 只是把文件名摘掉，被写的空间并不会释放，而且 ls 再也看不到这个文件，等于日志变成了看不见的内存黑洞。本版改为就地截断（保住同一个文件），空间立即回收。<br>5、原因三（轮转只查一次）：512KB 检查只在启动内核时执行一次，内核一直跑着就再也不管了。本版由每分钟运行的守护进程顺带做运行期检查，超过阈值就地截断，形成常态兜底。<br>6、附带修正：调试模式的级别替换原为按字面量 info 匹配，默认级别改为 warn 后会匹配不到，故改为匹配任意级别。<br>7、实测效果：11.1 线上（16:03 应用）日志增速由 40MB/小时降至 60 秒 206 字节，INFO 新增 0 行；内核 stderr 句柄仍正确指向日志文件，WARN/ERROR 正常落盘。<br><br>【2.4.6 修复守护进程实际从未被调度（比 2.4.5 的问题更关键）】<br>1、现象：2.4.3~2.4.5 都能把 watchdog/106/104 三行正确写进 /etc/crontabs/root 和 /etc/crontabs/cron.d/shellcrash，面板上看着也像登记好了，但 crond 根本不会执行它们。11.1 线上升级 2.4.5 后实测确认：守护进程那一行在 root 里消失了，升级完等于没有守护。<br>2、原因一（光写文件没用）：实测该 crond 不会因为 /etc/crontabs/root 被改动而重新加载——只追加一行、等 2 分钟，打点文件始终不出现；紧接着执行 crontab /etc/crontabs/root，同样的行 70 秒内就执行了，且 crond 进程号全程不变。也就是 crond 把 crontab 缓存在内存里，只有 crontab 命令才会让它重读。现 ensure_shellcrash_crons() 写完文件后必定补一次 crontab 推送（BusyBox crontab 只写盘重载、不发信号，不会像 SIGHUP 那样打死爱快的 crond）。<br>3、原因二（内核启动会把它冲掉）：内核启动流程内部会跑它自己的 libs/set_cron.sh，cronset 的实现是“crontab -l 读当前 spool → grep -vF 掉某个关键字 → crontab 写回”。它读到的是我们登记之前的旧内容，于是把刚写好的三行整个覆盖掉，还会留下一条 $CRASHDIR 没展开的死行。现改为在启动成功、以及每次后台重试拉起内核之后都再登记一次，稳定压过内核内部那一次写入。<br>4、install.sh 的开机登记同步改成与 ensure_shellcrash_crons 一致（先剔重再整组追加 + crontab 推送），消除两处逻辑不一致造成的重复与漏登。<br>【2.4.5 修复误杀 crond（2.4.3 引入的严重问题）】<br>1、2.4.3 的 ensure_shellcrash_crons() 末尾有一句 killall -HUP crond，意图让宿主 crond 重新加载 crontab。实测证明该做法在爱快上是【灾难性】的：11.1 的 BusyBox v1.23.2 crond 不支持 SIGHUP，收到 HUP 会被直接杀死。后果不只是本插件失去守护，而是【爱快全机】的定时任务（DHCP 续租、云切换、流量监控、ddns 等）一并停摆，且不会自行恢复，每次开关自启/启动服务/更新订阅/DNS 切换都会触发一次。本条已在 11.1 线上复现并确认，现已删除该语句。<br>2、删除后无需用 SIGHUP 做替代：2.4.6 实测确认正确的重载手段是 crontab 命令（见上）。爱快框架自身的 crond_commit() 也从不发信号。<br>3、顺带修正重复登记：原逻辑对每行做“已存在就跳过”，但爱快的 crond_commit 会把 cron.d/* 汇总进 root，汇总后 root 里会出现重复行，而“已存在就跳过”会让重复永久留存、每分钟把守护跑两次。现改为先按专属标记剔除本插件旧行、再整组追加，保证每个文件里恰好各一份。<br>【2.4.4 根治内核挂死后无法自愈（陈旧锁）】<br>1、修复 starts/start_legacy_wd.sh 的进程锁：原逻辑用 mkdir /tmp/ShellCrash/start_shellcrash.lock 当锁，抢不到锁就 exit 1，而锁只在脚本正常跑到结尾时才被删除。内核启动过程中一旦被 kill、或脚本执行中途断电，锁目录即永久残留；此后每分钟的守护进程都在抢锁处直接退出，再也不会拉起内核——即内核一旦意外退出就彻底失去自愈能力，只能人工清锁。11.1 线上重启后即复现此故障：内核于 14:41 后消失，watchdog 连续空转十分钟未拉起。现改为【崩溃安全锁】：抢锁时写入持有者 PID，判定陈旧锁（持有者进程已消失；或旧版遗留的空锁目录、对应 pidfile 指向的进程已不在且锁超过 2 分钟未更新）时自动回收重建，内核意外退出后可在 1 分钟内自愈。<br>2、内核日志落盘：starts/start_legacy.sh 原先把 stdout/stderr 全部重定向到 /dev/null，而 sing-box 的 log.json 未设置 output 字段、所有错误只写 stderr，导致内核异常退出后完全无迹可查。现将 stderr 接入 /tmp/ShellCrash/core_shellcrash.log（超过 512KB 自动清理），今后再出现异常可直接查看该文件定位原因。<br>3、本次故障并非 OOM、也并非段错误：现场内存充足（free 2.5G／共 3.9G、Swap 0），dmesg 无 OOM/killed/segfault 记录。<br>【2.4.3 修复 autostart 后宿主定时任务缺失】<br>1、新增 service.sh 层 ensure_shellcrash_crons()，与 autostart 标记联动、幂等登记/移除宿主 crond 的三行：watchdog（每分钟保守模式守护）、106（每10分钟自动保存面板配置）、104（每日8点更新订阅并重启服务）。原这三行只在 install.sh【自启分支】(autostart 标记已存在时)才写；若是“先全新安装、之后再开自启”或“只 start 不重启”，这三行就漏写 → 表现为无守护自拉起、无 10 分钟自动保存、无每日更新订阅。<br>2、由 start() 与 set_auto_start() 调用，覆盖 面板启动/订阅更新/DNS切换/开关自启 全部入口；开自启即登记、关自启即移除（按专属标记“保守模式守护进程/运行时每10分钟/更新订阅并重启服务”精确过滤，不动 ikuai 系统 cron）。与 v2.1.14(clash) 宿主侧 setup_cron 机制对齐——ikuai 上 chroot 内 cronset 因 /etc/storage/cron 不存在而不落盘，宿主 watchdog/106/104 必须由宿主侧维护。<br>【2.4.2 修复定时任务脚本陈旧】<br>1、bin/task/task.sh 更新为 1.9.4 版任务主体（2.3.0 遗留的旧版会调用上游已不存在的 libs/core_webget.sh、把“更新脚本”任务的下载路径写成 bin/update.tar.gz、logger 少传 cover 参数、ntp 判断过期），修好后“自动更新内核/自动更新脚本”等定时任务才能正常执行。<br>2、init.sh 恢复上游自愈行为（每次启动用 menus/task_cmd.sh 覆盖生成 task/task.sh）；2.4.1 误加的 [ ! -f ] 守卫会让旧脚本永久不被刷新，现撤销。<br>3、install.sh 升级自愈补键/清理旧键的写入路径修正：原代码把 dst 写成配置目录的父目录，真实配置在 configs/ 子目录，导致“缺键补齐”与“清理 2.3.0 遗留 dns_hijack 行”从未真正生效；现指向真实配置，并清掉历史误写到父目录的同名副本。<br>另：补键逻辑原先只追加“key=”（空值，等于没补，缺 crashcore/dns_mod 等键时内核依旧起不来），现改为补【出厂值】，只补缺失、不覆盖用户已有行。<br>【2.4.1 DNS劫持开关对齐 v2.1.14】<br>1、DNS 劫持开关改用 v2.1.14（官方 1.9.2beta3）模式：主键由自研 dns_hijack 改为 dns_no（未禁用=劫持开启 / 已禁用=劫持关闭），出厂值与缺省值均为【未禁用=劫持开启】，与现网 v2.1.14 行为一致；门控同步改到 starts/fw_iptables.sh、starts/fw_nftables.sh 与 starts/fw_start.sh（resolv.conf 修复段）。<br>2、ShellCrash 菜单「DNS设置」新增第 10 项【禁用DNS劫持】（显示当前状态，仅限搭配第三方DNS服务使用，切换后重启服务生效）；爱快面板的 DNS劫持 开关同步改写 dns_no（开=未禁用 / 关=已禁用）并即时重建防火墙规则。<br>3、升级安装时自动清理 2.3.0 遗留的 dns_hijack 键，避免旧键（默认 OFF=劫持关闭）与新的 dns_no 语义冲突。<br>4、script/service.sh 由 CRLF 统一为 LF（该文件自 2.3.0 打包起一直是 CRLF 换行，与其余脚本及线上 v2.1.14 均不一致），消除回车符混进变量与路径的风险。<br>—— 以下为 2.4.0 说明 ——<br>【2.4.0 rebase 官方 1.9.4release】<br>1、脚本基线由官方 1.9.4beta3.2 升级到 1.9.4release（2026-02-15 稳定版 tag 0b7f7161b0e7）：官方 1.9.4 的全部改动（86 个共同文件中 37 个改动、+272/−174 行）与本插件 2.3.0 的全部补丁（+490/−135 行、113 处）经三方合并同时保留；合并后 74 个 shell 脚本全部通过语法检查。<br>2、插件补丁全部保留：开机自启死锁根治（安装时前置注册 watchdog/106）、start 健康检查自适应与失败重试、chroot 内核自愈、防火墙规则幂等重建、106 自动保存停用开关 web_save_on、设备定制钩子 patch_shellcrash.sh、104/106 注册去重、PATH 与缺失命令垫片补全等。<br>3、修正两处隐患：① starts/fw_start.sh 与 starts/start_legacy_wd.sh 由 CRLF 统一为 LF（2.3.0 包内这两个脚本为 CRLF 换行，可能导致 ash 解析异常）；② 官方 init.sh 会把 menus/task_cmd.sh 覆盖到 task/task.sh，从而静默丢掉本插件的“定时任务 PATH 前置”与“web_save_on 停用”修复——现改为幂等守卫（task/task.sh 已存在则不覆盖），并同步把两处修复写进 menus/task_cmd.sh。<br>4、本包为测试包：仅构建 x86_64 架构（arm64/mipsle 未构建）；内核沿用 2.3.0 包内 CrashCore（sing-box 1.13.14），内核版本升级另行评估。<br>—— 以下为 2.3.0 及更早版本说明 ——<br>【2.3.0 开机自启根治】<br>8、修复开机 CrashCore 不自启死锁：watchdog 与面板保存(106) 原由上游 afstart.sh 在“启动成功”后才注册，而开机首启常因 WAN 未就绪/start_delay 失败 → afstart 不跑 → 无人重试。现改为 install.sh 开机自启分支在调用 start 之前前置注册 watchdog/106（行格式与上游 cronset 同关键字，天然去重；无 autostart 标记则不注册，不违背用户关闭自启的意愿），启动失败后 crond 每分钟自动重试，WAN 就绪即拉起，全程无人工。<br>9、start 健康检查自适应 start_delay：原固定等 4 秒 → 误报“请检查订阅地址”；现按 cfg 的 start_delay+30 秒（上限90）轮询；若仍未确认，后台每 30 秒自动重试拉起（最多 3 次），失败提示也不再误导。<br>10、start 前清除 $CRASHDIR/.start_error（上游 start.sh 引号笔误从未清除，残留会让 watchdog 拒绝拉起）。<br>11、install.sh 顶部新增“设备定制钩子”：若数据盘存在 plugin_configs/patch_shellcrash.sh 则在安装/开机各类型前重放，使本机局部定制（出站绑卡/DNS修复等）经商店升级覆盖后仍开机自愈。<br>12、104 定时任务注册改用 grep 判断去重，不再因 cron.d/shellcrash 不存在报错。<br>13、upgradetype 由 reinstall 改为 upgrade：商店升级不再清空持久配置（订阅地址/端口/自启标记得以保留）。<br>14、打包模板出厂化：command.env 出厂即 sing-box 语法（run -D/-C，BINDIR 留占位由安装填充）；ShellCrash.cfg 出厂即 ecs_subnet=OFF。<br>15、防火墙规则幂等修复：iptables/ip6tables 原先只 -N 建链、-I 插跳转，不做清理，导致每次启动重复累积（实测 :53 跳转累积到 4 条、链内规则翻倍，且改配置后旧规则仍残留匹配）。现改为：链先 -N(忽略已存在) 再 -F 清空重建；所有跳转(PREROUTING/OUTPUT/INPUT/FORWARD)统一改为“先删同规格历史跳转(含旧版已累积的重复)再插入唯一一条”，共覆盖 21 处插入点。<br>16、定时任务与启动健壮性：chroot 缺失命令补位名单加入 timeout（本机 busybox 有该 applet 时生成 bin/timeout 垫片，根治 start.sh 内 `timeout 2 ckcmd tr` 在 chroot 中报 not found；历史包 boot/升级亦自愈）；start 健康检查按 start_delay 自适应轮询（上限 start_delay+30s，硬顶 90s），失败后后台每 30s 自动重试拉起（最多 3 次）；104/106 定时任务注册全部带关键字去重，重复安装/重启不再累积重复 cron 行。<br>17、新增 DNS 劫持开关（面板“DNS劫持”，**默认关闭**）：缺省/出厂不劫持 :53 到内核（DNS 走系统解析，避免代理节点失效时局域网/本机断网）；显式开启（cfg 设 dns_hijack=ON/已开启）才把 LAN/本机 :53 流量 REDIRECT 到内核 DNS。开关即时生效：服务运行中切换会自动重建防火墙规则；cfg 键持久保存，重启后保持。<br>18、新增“106 定时任务自动保存”停用开关 web_save_on（缺省开启=保留每10分钟保存面板节点选择；cfg 设 web_save_on=OFF 即停用 106 的 web_save，根治“保存的设置被定时任务自动还原”问题）。<br>19、servers.list 新增 404 cmliussss 订阅转换源（https://subapi.cmliussss.net，协议同 402/403 的 v1.mk 系 target 型，脚本自动拼接 /sub?target=...&diyua=...；在线转换 server_link 默认仍走作者推荐源，可在面板 4xx 源列表里选 cmliussss）。<br>20、chroot 内核自愈：iKuai 的 chroot 内 /tmp 是独立 tmpfs，宿主 /tmp/ShellCrash/CrashCore 对 chroot 不可见。check_core.sh 新增自愈逻辑——若 chroot 内无内核但插件 bin 自带 CrashCore.tar.gz，自动解包进 chroot 的 $TMPDIR，彻底解决面板和crash菜单启动服务时提示未找到CrashCore核心的问题。<br>【2.2.9 及更早】<br>1、内核包改为 sing-box（三架构均为 sing-box 1.13.14）：原包自带 clash.meta(mihomo) 内核，与配置 crashcore=singboxr 不匹配，导致内核转换(format)流程被 mihomo 误启动、生成空配置、启动即报 config.json 缺失；现安装后开箱即用。<br>2、修复面板“更新订阅地址”报错：get_core_config 定义于 starts/core_config.sh 而 start.sh 未加载它，service_exec.sh 直接 exec start.sh get_core_config 必然 not found；改为自行加载 check_target/get_config/core_config 后调用。<br>3、升级后强制修正 command.env 的 BINDIR（历史版本可能为空导致启动命令残缺），并补齐 TMPDIR/COMMAND。<br>4、修复 ip6tables 垫片写死宿主路径：改为运行时在 /usr/bin /bin /usr/sbin /sbin 依次查找真实命令或 xtables 多功能体，宿主与 chroot 内均可执行。<br>5、修复面板“启动/停止/更新订阅/网页终端”整体失效：框架 /etc/ikcommon 的 Command() 用不加引号的 local $@ 转发参数，chrootmgt 参数里任何 NAME=值 形态的词都会被当成赋值、把 chrootmgt 自身的 PATH 改成字面量；chroot 侧命令统一改为调用 bin/service_exec.sh，环境变量只在脚本内部设置。<br>6、chroot 的 PATH/CRASHDIR/别名直接写 profile 文件（保留 #pline- 标记便于卸载清理），不再经会拆词的 set_profile，并清理历史残行。<br>7、入口脚本统一补全 PATH（menu/start/init/task 及 get_config）；安装时按需生成 chroot 缺失命令垫片（busybox applet：tr/gzip/sysctl/modprobe/base64/xargs/readlink/uniq/expr/du/diff/hostname/crontab）。",
-        "build": "202612221402",
+        "build": "202612221405",
         "compatibility": [
             "x86_64"
         ]
@@ -158,7 +158,7 @@
         "type": "external",
         "description": "本插件可以实现屏蔽视频类网站或APP的视频流量而不影响点赞、评论、收藏等操作。",
         "releasenotes": "",
-        "build": "202612221402",
+        "build": "202612221406",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -173,7 +173,7 @@
         "type": "external",
         "description": "VNT是一个简便高效的异地组网、内网穿透工具。<br>详情访问：<a>https://rustvnt.com/</a>",
         "releasenotes": "",
-        "build": "202612221402",
+        "build": "202612221406",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -188,7 +188,7 @@
         "type": "external",
         "description": "NPC (Nginx Proxy Switcher)是一种流行的工具，通常用于通过反向代理管理和切换不同的网络代理设置。它允许用户在同一台机器上管理不同的代理服务器，轻松切换和配置。</a>",
         "releasenotes": "",
-        "build": "202612221402",
+        "build": "202612221406",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -203,7 +203,7 @@
         "type": "external",
         "description": "‌通过Docker功能，用户可以打包应用以及依赖包到一个可移植的镜像中，然后发布到任何流行的 Linux或Windows 机器上，也可以实现虚拟化。容器是完全使用沙箱机制，相互之间不会有任何接口。",
         "releasenotes": "",
-        "build": "202612221402",
+        "build": "202612221406",
         "compatibility": [
             "arm64",
             "x86_64"
@@ -217,7 +217,7 @@
         "type": "external",
         "description": "‌AList是一个支持多种存储的文件列表程序，主要用于网盘聚合和管理。‌它可以将不同的网盘挂载在一起，方便用户统一管理文件。AList支持多种存储方式<br>官网地址：<a>https://alist.nn.ci/zh/</a>",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221406",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -232,7 +232,7 @@
         "type": "external",
         "description": "网易UU网游加速器是由网易公司推出的游戏加速工具，于2013年3月正式上线。网易UU网游加速器提供游戏加速服务，支持3000余款手游加速，涵盖吃鸡类、MOBA类等多种游戏，可一键加速。",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221406",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -247,7 +247,7 @@
         "type": "external",
         "description": "ZeroTier 是一款开源的虚拟局域网（VPN）解决方案，旨在通过软件定义的网络技术让设备跨越不同的网络环境（如局域网、广域网、互联网等）进行无缝连接。<br>详情访问：<a>https://www.zerotier.com/</a>",
         "releasenotes": "更新说明",
-        "build": "202612221403",
+        "build": "202612221406",
         "compatibility": [
             "x86_64"
         ]
@@ -260,7 +260,7 @@
         "type": "external",
         "description": "Lucky(万吉)是软硬路由公网神器,功能包括：ipv6/ipv4端口转发、反向代理、DDNS、WOL、ipv4 stun内网穿透、cron、ACME证书自动续签,阿里云盘、ftp、webdav、filebrowser等众多功能  <br>详情访问：<a>https://lucky666.cn/</a>",
         "releasenotes": "更新说明：<br>更新内核版本到最新版本v2.17.6。",
-        "build": "202612221403",
+        "build": "202612221406",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -275,7 +275,7 @@
         "type": "external",
         "description": "msd_lite - 轻量级多流守护进程。 这是一个轻量级的Multi Stream守护进程（msd）程序，用于通过HTTP在网络上组织IP电视流媒体。<br>详情查看：<a>https://github.com/rozhuk-im/msd_lite</a>",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221406",
         "compatibility": [
             "x86_64"
         ]
@@ -288,7 +288,7 @@
         "type": "external",
         "description": "KMS 激活是微软的一种 批量激活 技术，允许通过公司或组织的内部服务器进行操作系统和软件的激活，而不是依赖微软的官方激活服务器。",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221406",
         "compatibility": [
             "x86_64"
         ]
@@ -301,7 +301,7 @@
         "type": "external",
         "description": "frp 是一个专注于内网穿透的高性能的反向代理应用，支持 TCP、UDP、HTTP、HTTPS 等多种协议。可以将内网服务以安全、便捷的方式通过具有公网 IP 节点的中转暴露到公网。",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221406",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -316,7 +316,7 @@
         "type": "external",
         "description": "VNT是一个简便高效的异地组网、内网穿透工具。<br>详情访问：<a>https://rustvnt.com/</a>",
         "releasenotes": "更新说明：<br>1、新增允许内网设备通过路由代理访问VNT网络功能。<br>2、本次更新为保留配置更新，可安全更新。",
-        "build": "202612221403",
+        "build": "202612221407",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -331,7 +331,7 @@
         "type": "external",
         "description": "扩展API插件可以提供扩展API接口，用于外部系统调用来实现自动化功能。",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221407",
         "compatibility": [
             "all"
         ]
@@ -344,7 +344,7 @@
         "type": "external",
         "description": "OpenP2P是一个开源、免费、轻量级的P2P共享网络。你的设备将组成一个私有P2P网络，里面的设备可以直接访问其它成员，或者通过其它成员转发数据间接访问。 如果私有网络无法完成通信，将会到公有P2P网络寻找共享节点协助通信。 相比BT网络用来共享文件，OpenP2P网络用来共享带宽。<br>地址：<a>https://www.openp2p.cn/</a>",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221407",
         "compatibility": [
             "x86_64"
         ]
@@ -357,7 +357,7 @@
         "type": "external",
         "description": "易有云（Yiyouyun）是一个提供 企业级云服务 的平台，主要面向 企业、政府机构以及开发者，提供包括 云计算、云存储、云数据库、云安全 等一系列云服务解决方案。",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221407",
         "compatibility": [
             "x86_64"
         ]
@@ -370,7 +370,7 @@
         "type": "external",
         "description": "FileBrowser 是一个基于 Web 的文件管理器，以 root 权限直跑（不经 chroot），根目录为路由器真实 /，全盘文件可见可管理：浏览、上传、下载、删除、重命名、分享。默认端口 8180，初始账号 admin / Admin@123。",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221407",
         "compatibility": [
             "all"
         ]
@@ -383,7 +383,7 @@
         "type": "external",
         "description": "Socks5 插件支持连接远程多个socks5服务器，同时支持本地设备进行分流",
         "releasenotes": "更新说明：<br>1、底层技术升级，带机量及稳定性极大提升（高级版专属）。<br>2、支持订阅链接导入，全面支持绝大多数流行节点类型。<br>3、新增加DSN防泄露、防污染功能， 提升网络隔离安全性。<br>4、导入规则及节点时自动覆盖已有规则。<br>5、新增一键生成分流规则功能。",
-        "build": "202612221403",
+        "build": "202612221407",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -398,7 +398,7 @@
         "type": "external",
         "description": "NPS (Nginx Proxy Switcher)是一种流行的工具，通常用于通过反向代理管理和切换不同的网络代理设置。它允许用户在同一台机器上管理不同的代理服务器，轻松切换和配置。</a>",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221407",
         "compatibility": [
             "arm64",
             "mipsle",
@@ -413,7 +413,7 @@
         "type": "external",
         "description": "本插件允许将本地日志上传至指定的syslog服务器，或兼容syslog协议的腾讯云、阿里云等云服务的日志收集器。",
         "releasenotes": "",
-        "build": "202612221403",
+        "build": "202612221407",
         "compatibility": [
             "all"
         ]
