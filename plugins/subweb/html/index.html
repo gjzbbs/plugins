@@ -115,6 +115,11 @@
       var data = null;
       try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
       if (!data) { setMsg('与路由器通信失败（' + xhr.status + '）', 'err'); return cb(null); }
+      if (data.Result === undefined && data.code !== undefined) {
+        data.Result = data.code;
+        data.Data = data.results;
+        data.ErrMsg = (data.code === 0) ? '' : (data.message || '');
+      }
       if ((data.Result % 10000) !== 0) {
         setMsg(data.ErrMsg || '操作失败', 'err');
         return cb(null);
