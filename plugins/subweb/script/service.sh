@@ -20,7 +20,7 @@ DEFAULT_PORT=25500
 # raw.githubusercontent.com 在多数家用网络不可达（TLS 握手直接失败），
 # 默认走 jsDelivr 镜像改写；留空即关闭改写。逗号分隔、按序回退。
 DEFAULT_MIRROR="https://gh-proxy.com,https://testingcf.jsdelivr.net,https://gcore.jsdelivr.net"
-PLUGIN_VERSION="3.2.5"
+PLUGIN_VERSION="3.2.6"
 
 ensure_conf() {
 	mkdir -p "$CONF_DIR" 2>/dev/null
