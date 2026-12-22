@@ -6,10 +6,19 @@
 除了「拉取你自己的订阅链接」这一步，转换与规则拼装全程不访问外网。
 
 - 插件名：`subweb`
-- 版本：`3.2.5`
-- 安装包：`plugin-subweb-v3.2.5-Build202612102324.ipk`（4,888,217 B / md5 `76127e95cbadfecf1a5f195319c741e2`）
+- 版本：`3.2.6`
+- 安装包：`plugin-subweb-v3.2.6-Build<时间戳>.ipk`（每次构建时间戳不同，以 gh-pages 的 `plugins.json` 与 `ipk/` 目录为准）
 - 后端：`subconverter-ng 0.11.0` + ng1..ng8 全栈补丁（md5 `3aca0dfdc7775b2d766de030bdf5953b`，8,568,992 B）
 - 适用：iKuai 3.7.26 x64（其它带 `ikcommon` 插件框架的 3.x 同样适用；`arch=all`）
+
+## 3.2.6 更新（修「爱快 4.0.318 升级后插件页运行状态一直显示读取中…」）
+
+4.0.318 的 `/Action/call` 返回信封从 `{Result, Data, ErrMsg}` 改为 `{code, message, results}`，
+本插件页面是裸 XHR，仍按旧信封读 `data.Result`：`undefined % 10000` 是 NaN，`NaN !== 0` 成立，
+于是每次都走失败分支、回调不执行，页面状态永远停在「读取中…」。
+
+现在 `post()` 在解析后兼容两种信封（`code→Result`、`results→Data`、`message→ErrMsg`），
+3.x / 4.x 固件同一份页面都能用。其它插件页走框架自带的 `AjaxPost`，不受影响。
 
 ## 3.2.5 更新（修「转换出来的节点丢了 SNI，hysteria2 / tuic / anytls 连不上」）
 
