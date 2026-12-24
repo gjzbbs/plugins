@@ -1,0 +1,13 @@
+{
+  "name": "ikdocker",
+  "alias": "Docker 容器引擎",
+  "manufacturer": "iKuai",
+  "version": "2.1.6",
+  "type": "external",
+  "description": "Docker 容器引擎管理插件，整包内置爱快官方 Docker 28.3.3 引擎与 Compose，安装即可用，无需对磁盘分区或格式化。兼容爱快应用市场容器应用，带看门狗守护与开机自启。",
+  "releasenotes": "v2.1.6 整包内置官方 Docker 28.3.3 引擎：1. 免分区安装，容器数据自动落到 sda5 大盘；2. 原生支持爱快应用市场容器应用与官方 Docker 管理页；3. 修复应用市场已安装应用「打开」链接指向网桥内网地址打不开的问题，自动返回局域网地址；4. 修复官方 Docker 页面与容器终端路径，带看门狗守护与开机自启。",
+  "upgradetype": "",
+  "include": [
+    "engine"
+  ]
+}

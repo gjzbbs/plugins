@@ -1,0 +1,460 @@
+<html>
+<head>
+    <script src="../../static/js/vue.js"></script>
+    <script src="../../static/js/plugin.js"></script>
+    <script src="../../static/js/element.js"></script>
+    <link rel="stylesheet" href="../../static/css/plugin.css" type="text/css">
+    <link rel="stylesheet" href="../../static/css/element.css">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <style>
+        .ik-page { padding: 12px 18px 28px 18px; box-sizing: border-box; }
+        .ik-cards { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+        .ik-card { flex: 1 1 180px; background: #fff; border: 1px solid #ebeef5; border-radius: 6px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+        .ik-card .lbl { color: #909399; font-size: 13px; margin-bottom: 6px; }
+        .ik-card .val { font-size: 20px; font-weight: 600; color: #303133; }
+        .ik-panel { background: #fff; border: 1px solid #ebeef5; border-radius: 6px; padding: 16px 18px; margin-bottom: 14px; }
+        .ik-title { font-size: 15px; font-weight: 600; color: #303133; margin-bottom: 12px; }
+        .ik-toolbar { margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .ik-badge { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 12px; }
+        .ik-ok { background: #f0f9eb; color: #67c23a; border: 1px solid #c2e7b0; }
+        .ik-bad { background: #fef0f0; color: #f56c6c; border: 1px solid #fbc4c4; }
+        .ik-warn { background: #fdf6ec; color: #e6a23c; border: 1px solid #f5dab1; }
+        .ik-note { color: #909399; font-size: 12px; line-height: 1.7; margin-top: 8px; }
+        .ik-logpre { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 4px; max-height: 360px; overflow: auto; font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; margin: 0; }
+        .dyn-row { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; }
+    </style>
+</head>
+<body>
+<div id="app" class="ik-page" v-loading="loading" element-loading-text="正在处理，请稍候...">
+    <div class="ik-cards">
+        <div class="ik-card">
+            <div class="lbl">引擎运行状态</div>
+            <div class="val">
+                <span v-if="data.status === 1" style="color:#67c23a">运行中</span>
+                <span v-else style="color:#f56c6c">未运行</span>
+            </div>
+        </div>
+        <div class="ik-card">
+            <div class="lbl">Docker 版本 / 存储驱动</div>
+            <div class="val" style="font-size:16px">{{ data.version }} / {{ data.storage_driver }}</div>
+        </div>
+        <div class="ik-card">
+            <div class="lbl">容器 (运行 / 总数)</div>
+            <div class="val">{{ data.ctr_running }} / {{ data.ctr_total }}</div>
+        </div>
+        <div class="ik-card">
+            <div class="lbl">本地镜像数</div>
+            <div class="val">{{ data.img_total }}</div>
+        </div>
+        <div class="ik-card">
+            <div class="lbl">数据占用 / 数据盘剩余</div>
+            <div class="val" style="font-size:16px">{{ data.disk_used }} / {{ data.disk_free }}</div>
+        </div>
+        <div class="ik-card">
+            <div class="lbl">桥接地址 / 宿主内存</div>
+            <div class="val" style="font-size:15px">{{ data.bridge_ip }}<br><span style="font-size:13px;color:#606266">{{ data.mem_used }} MB / {{ data.mem_total }} MB</span></div>
+        </div>
+    </div>
+
+    <div class="ik-panel">
+        <div class="ik-title">引擎控制与共存保护</div>
+        <div class="ik-toolbar">
+            <span style="font-size:13px;color:#606266">开机自启动：</span>
+            <el-switch v-model="autoStartBool" :disabled="busySwitch" @change="onAutoStartChange"></el-switch>
+            <el-divider direction="vertical"></el-divider>
+            <span style="font-size:13px;color:#606266">容器桥隔离保护（防透明代理/DNS劫持干扰容器）：</span>
+            <el-switch v-model="isolateBool" @change="onIsolateChange"></el-switch>
+            <el-divider direction="vertical"></el-divider>
+            <el-button v-if="data.status !== 1" size="small" type="success" @click="engineOp('start')">启动引擎</el-button>
+            <el-button v-else size="small" type="warning" @click="engineOp('stop')">停止引擎</el-button>
+            <el-button size="small" @click="engineOp('restart')">重启引擎</el-button>
+            <el-button size="small" icon="el-icon-refresh" @click="loadData(false)">刷新状态</el-button>
+        </div>
+        <div class="ik-note">
+            所有镜像与容器数据持久化存放于数据盘 <b>/etc/log/ikdocker/data</b>（当前剩余 {{ data.disk_free }}），不占用系统内存与 117MB 的 rootfs 系统分区。<br>
+            端口映射通过宿主 NAT 转发直接访问容器端口，不受透明代理影响；开启隔离保护后容器自身访问外网 80/443/53 端口不会被重定向进本机代理或 DNS 插件。
+        </div>
+    </div>
+
+    <div class="ik-panel">
+        <div class="ik-title">原有插件共存自检 <span style="font-weight:400;font-size:12px;color:#909399">（实时检测宿主现有服务与防火墙规则）</span></div>
+        <el-table :data="guardRows" size="mini" border style="width:100%">
+            <el-table-column prop="name" label="检查项" width="240"></el-table-column>
+            <el-table-column label="状态" width="110">
+                <template slot-scope="scope">
+                    <span class="ik-badge" :class="scope.row.ok ? 'ik-ok' : 'ik-bad'">{{ scope.row.ok ? '正常' : '异常' }}</span>
+                </template>
+            </el-table-column>
+            <el-table-column prop="desc" label="说明"></el-table-column>
+        </el-table>
+    </div>
+
+    <div class="ik-panel">
+        <el-tabs v-model="activeTab">
+            <el-tab-pane label="容器管理" name="containers">
+                <div class="ik-toolbar">
+                    <el-button type="primary" size="small" icon="el-icon-plus" @click="openCreate">新建容器</el-button>
+                    <el-button size="small" @click="loadData(false)">刷新列表</el-button>
+                </div>
+                <el-table :data="data.containers" size="small" border style="width:100%">
+                    <el-table-column prop="name" label="容器名" width="170" show-overflow-tooltip></el-table-column>
+                    <el-table-column prop="image" label="镜像" min-width="160" show-overflow-tooltip></el-table-column>
+                    <el-table-column prop="status" label="状态" min-width="170" show-overflow-tooltip></el-table-column>
+                    <el-table-column label="端口映射" min-width="220" show-overflow-tooltip>
+                        <template slot-scope="scope">
+                            <span style="font-size:12px">{{ scope.row.ports || '-' }}</span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="操作" width="340" fixed="right">
+                        <template slot-scope="scope">
+                            <el-button size="mini" type="text" v-if="scope.row.state !== 'running'" @click="ctrOp('start', scope.row.name)">启动</el-button>
+                            <el-button size="mini" type="text" v-if="scope.row.state === 'running'" @click="ctrOp('stop', scope.row.name)">停止</el-button>
+                            <el-button size="mini" type="text" @click="ctrOp('restart', scope.row.name)">重启</el-button>
+                            <el-button size="mini" type="text" @click="showLogs(scope.row.name)">日志</el-button>
+                            <el-popconfirm title="确定删除该容器？" @confirm="ctrOp('rm', scope.row.name)">
+                                <el-button slot="reference" size="mini" type="text" style="color:#f56c6c">删除</el-button>
+                            </el-popconfirm>
+                        </template>
+                    </el-table-column>
+                </el-table>
+            </el-tab-pane>
+
+            <el-tab-pane label="镜像管理" name="images">
+                <div class="ik-toolbar">
+                    <el-input v-model="pullImageName" placeholder="输入镜像名，如 nginx:alpine 或 redis:7-alpine" size="small" style="width:320px"></el-input>
+                    <el-button type="primary" size="small" :loading="pulling" @click="pullImage">拉取镜像</el-button>
+                    <el-button size="small" @click="loadData(false)">刷新镜像列表</el-button>
+                </div>
+                <pre v-if="pullLogText" class="ik-logpre" style="max-height:150px;margin-bottom:12px">{{ pullLogText }}</pre>
+                <el-table :data="data.images" size="small" border style="width:100%">
+                    <el-table-column prop="id" label="镜像 ID" width="150"></el-table-column>
+                    <el-table-column prop="repo" label="镜像名称" min-width="280"></el-table-column>
+                    <el-table-column prop="size" label="大小" width="120"></el-table-column>
+                    <el-table-column label="操作" width="100">
+                        <template slot-scope="scope">
+                            <el-popconfirm title="确定删除该镜像？" @confirm="removeImage(scope.row.repo)">
+                                <el-button slot="reference" size="mini" type="text" style="color:#f56c6c">删除</el-button>
+                            </el-popconfirm>
+                        </template>
+                    </el-table-column>
+                </el-table>
+            </el-tab-pane>
+
+            <el-tab-pane label="引擎参数设置" name="settings">
+                <el-form label-width="160px" size="small" style="max-width:680px">
+                    <el-form-item label="容器桥接网络">
+                        <span>官方统一托管（doc_app_default），无需手动设置网段</span>
+                    </el-form-item>
+                    <el-form-item label="容器 DNS（逗号分隔）">
+                        <el-input v-model="cfgForm.dns" placeholder="223.5.5.5,119.29.29.29"></el-input>
+                    </el-form-item>
+                    <el-form-item label="镜像加速器（逗号分隔）">
+                        <el-input v-model="cfgForm.mirrors" type="textarea" :rows="2" placeholder="https://docker.1panel.live,https://docker.1ms.run"></el-input>
+                    </el-form-item>
+                    <el-form-item label="单容器日志上限">
+                        <el-input v-model="cfgForm.log_size" placeholder="10m" style="width:120px"></el-input>
+                    </el-form-item>
+                    <el-form-item>
+                        <el-button type="primary" @click="saveCfg">保存并重启引擎生效</el-button>
+                        <div class="ik-note">提示：重启引擎会短暂重启当前运行中的容器（重启策略为 always 或 unless-stopped 的容器会自动恢复运行）。</div>
+                    </el-form-item>
+                </el-form>
+            </el-tab-pane>
+        </el-tabs>
+    </div>
+
+    <!-- 新建容器对话框 -->
+    <el-dialog title="新建容器" :visible.sync="createDlg" width="640px">
+        <el-form label-width="120px" size="small">
+            <el-form-item label="镜像名称" required>
+                <el-select v-model="form.image" filterable allow-create default-first-option placeholder="选择本地镜像或输入新镜像名" style="width:100%">
+                    <el-option v-for="im in data.images" :key="im.repo" :label="im.repo" :value="im.repo"></el-option>
+                </el-select>
+                <div class="ik-note">若本地没有该镜像，创建时会自动拉取（推荐先用「镜像管理」拉好）。</div>
+            </el-form-item>
+            <el-form-item label="容器名称">
+                <el-input v-model="form.name" placeholder="如 nginx-web（留空自动生成）"></el-input>
+            </el-form-item>
+            <el-form-item label="网络模式">
+                <el-radio-group v-model="form.net_mode">
+                    <el-radio label="bridge">bridge（桥接 + 端口映射）</el-radio>
+                    <el-radio label="host">host（直接使用宿主网络）</el-radio>
+                </el-radio-group>
+            </el-form-item>
+            <el-form-item label="端口映射" v-if="form.net_mode === 'bridge'">
+                <div v-for="(p, idx) in form.ports" :key="'p'+idx" class="dyn-row">
+                    <el-input v-model="form.ports[idx]" placeholder="宿主端口:容器端口 如 18080:80"></el-input>
+                    <el-button size="mini" type="danger" plain @click="form.ports.splice(idx,1)">移除</el-button>
+                </div>
+                <el-button size="mini" icon="el-icon-plus" @click="form.ports.push('')">添加端口映射</el-button>
+            </el-form-item>
+            <el-form-item label="目录挂载">
+                <div v-for="(v, idx) in form.volumes" :key="'v'+idx" class="dyn-row">
+                    <el-input v-model="form.volumes[idx]" placeholder="/etc/log/docker-data/web:/usr/share/nginx/html"></el-input>
+                    <el-button size="mini" type="danger" plain @click="form.volumes.splice(idx,1)">移除</el-button>
+                </div>
+                <el-button size="mini" icon="el-icon-plus" @click="form.volumes.push('')">添加挂载（宿主目录限 /etc/log/ 或 /etc/mnt/ 下）</el-button>
+            </el-form-item>
+            <el-form-item label="环境变量">
+                <div v-for="(e, idx) in form.env" :key="'e'+idx" class="dyn-row">
+                    <el-input v-model="form.env[idx]" placeholder="KEY=VALUE，如 TZ=Asia/Shanghai"></el-input>
+                    <el-button size="mini" type="danger" plain @click="form.env.splice(idx,1)">移除</el-button>
+                </div>
+                <el-button size="mini" icon="el-icon-plus" @click="form.env.push('')">添加环境变量</el-button>
+            </el-form-item>
+            <el-form-item label="重启策略">
+                <el-select v-model="form.restart" style="width:240px">
+                    <el-option label="unless-stopped（引擎启动时自启，推荐）" value="unless-stopped"></el-option>
+                    <el-option label="always（总是自启）" value="always"></el-option>
+                    <el-option label="on-failure（异常退出才重启）" value="on-failure"></el-option>
+                    <el-option label="no（不自动重启）" value="no"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="内存限制 (MB)">
+                <el-input v-model="form.memory" placeholder="留空或 0 为不限制，如 128"></el-input>
+            </el-form-item>
+            <el-form-item label="启动命令">
+                <el-input v-model="form.cmd" placeholder="可选，覆盖默认启动命令，如 sh -c 'while true; do sleep 3600; done'"></el-input>
+            </el-form-item>
+        </el-form>
+        <span slot="footer">
+            <el-button size="small" @click="createDlg = false">取消</el-button>
+            <el-button type="primary" size="small" @click="submitCreate">创建并启动</el-button>
+        </span>
+    </el-dialog>
+
+    <!-- 日志对话框 -->
+    <el-dialog :title="'容器日志 - ' + logCtrName" :visible.sync="logDlg" width="780px">
+        <div style="margin-bottom:8px">
+            <el-button size="mini" @click="loadLogContent">刷新日志</el-button>
+        </div>
+        <pre class="ik-logpre">{{ logText || '（暂无日志输出）' }}</pre>
+        <span slot="footer"><el-button size="small" @click="logDlg = false">关闭</el-button></span>
+    </el-dialog>
+</div>
+
+<script>
+new Vue({
+    el: '#app',
+    data: function () {
+        return {
+            loading: false,
+            busySwitch: false,
+            activeTab: 'containers',
+            autoStartBool: false,
+            isolateBool: false,
+            data: {
+                status: 0, version: '-', storage_driver: '-', ctr_running: 0, ctr_total: 0, img_total: 0,
+                disk_used: '-', disk_free: '-', bridge_ip: '-', mem_used: 0, mem_total: 0,
+                autostart: 0, isolated: 0, containers: [], images: [],
+                iso_rule_ok: 0, sc_proc: 0, ag_proc: 0, sd_proc: 0, fb_proc: 0, kl_proc: 0, dns5353_intact: 0, proxy_intact: 0,
+                cfg_bip: '', cfg_dns: '', cfg_mirrors: '', cfg_lsize: ''
+            },
+            pullImageName: '',
+            pulling: false,
+            pullLogText: '',
+            pullTimer: null,
+            cfgForm: { bip: '', dns: '', mirrors: '', log_size: '' },
+            cfgLoaded: false,
+            createDlg: false,
+            form: { image: '', name: '', net_mode: 'bridge', ports: [''], volumes: [], env: ['TZ=Asia/Shanghai'], restart: 'unless-stopped', memory: '', cmd: '' },
+            logDlg: false,
+            logCtrName: '',
+            logText: ''
+        };
+    },
+    computed: {
+        guardRows: function () {
+            return [
+                { name: 'ShellCrash 代理核心进程', ok: this.data.sc_proc === 1, desc: this.data.sc_proc === 1 ? 'CrashCore 正在运行，未被 Docker 影响' : '未检测到 CrashCore 进程' },
+                { name: 'AdGuardHome DNS 服务', ok: this.data.ag_proc === 1, desc: this.data.ag_proc === 1 ? 'AdGuardHome 正在运行（5353 端口）' : '未检测到 AdGuardHome 进程' },
+                { name: 'SmartDNS 服务', ok: this.data.sd_proc === 1, desc: this.data.sd_proc === 1 ? 'smartdns 正在运行（6353 端口）' : '未检测到 smartdns 进程' },
+                { name: 'FileBrowser 文件管理', ok: this.data.fb_proc === 1, desc: this.data.fb_proc === 1 ? 'filebrowser 正在运行' : '未检测到 filebrowser 进程' },
+                { name: 'vlmcsd (KMS) 服务', ok: this.data.kl_proc === 1, desc: this.data.kl_proc === 1 ? 'vlmcsd 正在运行' : '未检测到 vlmcsd 进程' },
+                { name: '宿主 DNS 重定向规则 (53→5353)', ok: this.data.dns5353_intact === 1, desc: this.data.dns5353_intact === 1 ? 'nat PREROUTING 53 重定向规则完整保留' : '未检测到 53→5353 重定向规则' },
+                { name: '容器桥隔离规则置顶', ok: this.data.isolated === 0 || this.data.iso_rule_ok === 1, desc: this.data.isolated === 0 ? '当前隔离开关已关闭（容器流量默认走宿主转发链）' : (this.data.iso_rule_ok === 1 ? 'docker0 隔离规则位于 nat PREROUTING 第 1 条，容器桥不被透明代理/DNS 劫持干扰' : '隔离规则尚未就位，引擎启动后或开关开启时会自动置顶') }
+            ];
+        }
+    },
+    methods: {
+        rpc: function (action, param, cb, silentErr) {
+            var self = this;
+            AjaxPost('/Action/call', { func_name: 'plugin_ikdocker', action: action, param: param || {} }, function (resp) {
+                if (resp && resp.Result % 10000 === 0) {
+                    cb && cb(resp.Data || {});
+                } else {
+                    var msg = (resp && resp.ErrMsg) ? resp.ErrMsg : '操作失败';
+                    if (typeof msg !== 'string') { try { msg = JSON.stringify(msg); } catch (e) {} }
+                    if (!silentErr) self.$message({ message: msg, type: 'error', duration: 6000 });
+                    cb && cb(null, msg);
+                }
+            }, function () {
+                if (!silentErr) self.$message.error('网络请求异常');
+                cb && cb(null, 'network error');
+            });
+        },
+        loadData: function (initial) {
+            var self = this;
+            this.rpc('show', { TYPE: 'data' }, function (d, err) {
+                if (!d) return;
+                self.data = d;
+                self.autoStartBool = (d.autostart === 1);
+                self.isolateBool = (d.isolated === 1);
+                if (initial || !self.cfgLoaded) {
+                    self.cfgForm = {
+                        bip: d.cfg_bip || '172.31.0.1/16',
+                        dns: d.cfg_dns || '223.5.5.5',
+                        mirrors: d.cfg_mirrors || '',
+                        log_size: d.cfg_lsize || '10m'
+                    };
+                    self.cfgLoaded = true;
+                }
+            });
+        },
+        onAutoStartChange: function (val) {
+            var self = this;
+            this.rpc('set_auto_start', { autostart: val ? 1 : 0 }, function (d, err) {
+                if (d === null) { self.autoStartBool = !val; return; }
+                self.$message({ message: val ? '已开启开机自启动' : '已关闭开机自启动', type: 'success' });
+            });
+        },
+        onIsolateChange: function (val) {
+            var self = this;
+            this.rpc('set_isolate', { isolate: val ? 1 : 0 }, function (d, err) {
+                if (d === null) { self.isolateBool = !val; return; }
+                self.$message({ message: val ? '已开启容器桥隔离保护' : '已关闭容器桥隔离保护', type: 'success' });
+                setTimeout(function () { self.loadData(false); }, 500);
+            });
+        },
+        engineOp: function (op) {
+            var self = this;
+            this.loading = true;
+            this.$message({ message: '正在执行引擎操作，请稍候...', type: 'info' });
+            setTimeout(function () {
+                self.rpc(op, {}, function (d, err) {
+                    self.loading = false;
+                    if (d === null) return;
+                    self.$message({ message: '引擎操作已完成', type: 'success' });
+                    self.loadData(true);
+                });
+            }, 60);
+        },
+        ctrOp: function (op, id) {
+            var self = this;
+            this.loading = true;
+            this.rpc('container_op', { op: encodeURIComponent(op), id: encodeURIComponent(id), tail: '200' }, function (d, err) {
+                self.loading = false;
+                if (d === null) return;
+                self.$message({ message: '操作成功', type: 'success' });
+                self.loadData(false);
+            });
+        },
+        openCreate: function () {
+            this.form = { image: '', name: '', net_mode: 'bridge', ports: [''], volumes: [], env: ['TZ=Asia/Shanghai'], restart: 'unless-stopped', memory: '', cmd: '' };
+            this.createDlg = true;
+        },
+        submitCreate: function () {
+            var self = this;
+            if (!this.form.image) { this.$message.error('请填写镜像名称'); return; }
+            var clean = function (arr) {
+                return arr.map(function (x) { return (x || '').trim(); }).filter(function (x) { return x.length > 0; });
+            };
+            var payload = {
+                image: this.form.image.trim(),
+                name: this.form.name.trim(),
+                net_mode: this.form.net_mode,
+                ports: this.form.net_mode === 'bridge' ? clean(this.form.ports) : [],
+                volumes: clean(this.form.volumes),
+                env: clean(this.form.env),
+                restart: this.form.restart,
+                memory: (this.form.memory || '').trim(),
+                cmd: (this.form.cmd || '').trim()
+            };
+            this.createDlg = false;
+            this.loading = true;
+            this.$message({ message: '正在创建容器（若需拉取镜像可能需要一点时间）...', type: 'info' });
+            setTimeout(function () {
+                self.rpc('create_container', { cfg: encodeURIComponent(JSON.stringify(payload)) }, function (d, err) {
+                    self.loading = false;
+                    if (d === null) return;
+                    self.$message({ message: '容器创建并启动成功', type: 'success' });
+                    self.loadData(false);
+                });
+            }, 60);
+        },
+        showLogs: function (name) {
+            this.logCtrName = name;
+            this.logText = '';
+            this.logDlg = true;
+            this.loadLogContent();
+        },
+        loadLogContent: function () {
+            var self = this;
+            this.rpc('container_op', { op: 'logs', id: encodeURIComponent(this.logCtrName), tail: '200' }, function (d, err) {
+                self.rpc('show', { TYPE: 'log' }, function (ld) {
+                    if (ld) self.logText = ld.log || '';
+                });
+            });
+        },
+        pullImage: function () {
+            var self = this;
+            if (!this.pullImageName.trim()) { this.$message.error('请输入要拉取的镜像名'); return; }
+            this.pulling = true;
+            this.pullLogText = '已开始后台拉取...';
+            this.rpc('pull_image', { image: encodeURIComponent(this.pullImageName.trim()) }, function (d, err) {
+                if (d === null) { self.pulling = false; self.pullLogText = ''; return; }
+                self.pollPull();
+            });
+        },
+        pollPull: function () {
+            var self = this;
+            if (this.pullTimer) clearTimeout(this.pullTimer);
+            this.pullTimer = setTimeout(function () {
+                self.rpc('show', { TYPE: 'pull' }, function (d) {
+                    if (!d) { self.pulling = false; return; }
+                    self.pullLogText = d.pull_tail || '';
+                    if (d.pull_status === 'done') {
+                        self.pulling = false;
+                        self.$message({ message: '镜像拉取完成', type: 'success' });
+                        self.loadData(false);
+                    } else if (d.pull_status === 'fail') {
+                        self.pulling = false;
+                        self.$message({ message: '镜像拉取失败，请查看日志', type: 'error' });
+                    } else {
+                        self.pollPull();
+                    }
+                }, null, true);
+            }, 2000);
+        },
+        removeImage: function (repo) {
+            var self = this;
+            this.rpc('remove_image', { image: encodeURIComponent(repo) }, function (d, err) {
+                if (d === null) return;
+                self.$message({ message: '镜像已删除', type: 'success' });
+                self.loadData(false);
+            });
+        },
+        saveCfg: function () {
+            var self = this;
+            this.$confirm('保存后将重启 Docker 引擎以使网络参数生效，确定继续？', '提示', { type: 'warning' }).then(function () {
+                self.loading = true;
+                self.rpc('save_config', { cfg: encodeURIComponent(JSON.stringify(self.cfgForm)) }, function (d, err) {
+                    self.loading = false;
+                    if (d === null) return;
+                    self.$message({ message: '配置已保存并生效', type: 'success' });
+                    self.loadData(true);
+                });
+            }).catch(function () {});
+        }
+    },
+    mounted: function () {
+        this.loadData(true);
+        var self = this;
+        setInterval(function () {
+            if (!self.logDlg && !self.pulling && !self.createDlg) self.loadData(false);
+        }, 10000);
+    }
+});
+</script>
+</body>
+</html>
