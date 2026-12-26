@@ -1,0 +1,16 @@
+{
+  "name": "ikdocker",
+  "alias": "Docker 容器引擎",
+  "manufacturer": "iKuai",
+  "version": "2.1.7",
+  "type": "external",
+  "compatibility": [
+    "x86_64"
+  ],
+  "description": "Docker 容器引擎管理插件（内置官方 Docker 28.3.3 引擎）。支持镜像拉取、容器创建与管理、开机自启、看门狗守护与数据持久化，并与爱快应用市场容器应用共用引擎与存储目录。",
+  "releasenotes": "v2.1.7 低内存与完整卸载优化版：1. 引擎文件改为驻留 sda5 磁盘目录并通过软链接挂载，不再常驻 tmpfs 内存，安装及重启后内存占用降低约 287MB；2. 安装过程流式解压引擎至磁盘并即时释放安装缓存；3. 补全官方卸载脚本 uninstall.sh，支持插件市场一键完整卸载，自动清理引擎进程、磁盘文件、软链接、隔离规则与自启项；4. 修正服务停止匹配规则。",
+  "upgradetype": "",
+  "include": [
+    "engine"
+  ]
+}
