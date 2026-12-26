@@ -92,32 +92,56 @@ link_official_html()
 
 ensure_official_engine()
 {
+	BASE_DIR="/etc/log/ikdocker"
+	local disk_dir="$BASE_DIR/ikpkg"
+	mkdir -p "$disk_dir" /tmp/ikpkg "$BASE_DIR" 2>/dev/null
+
+	# 优先从持久磁盘目录直接建立软链（重启后 tmpfs 清空，磁盘目录常驻，零内存解压）
+	local sub
+	for sub in container container-bin; do
+		if [ -d "$disk_dir/$sub" ]; then
+			if [ -L "/tmp/ikpkg/$sub" ]; then
+				rm -f "/tmp/ikpkg/$sub" 2>/dev/null
+			elif [ -d "/tmp/ikpkg/$sub" ]; then
+				rm -rf "/tmp/ikpkg/$sub" 2>/dev/null
+			fi
+			ln -s "$disk_dir/$sub" "/tmp/ikpkg/$sub" 2>/dev/null
+		fi
+	done
+
+	# 磁盘目录不存在时才从包内或旧版持久 tar 流式解到磁盘目录
 	if [ ! -x "$DOCKERD" ] || [ ! -f /tmp/ikpkg/container/script/docker_server.sh ]; then
-		local self_dir local_tar
+		local self_dir local_tar ipk_path
 		self_dir=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)
 		[ -n "$self_dir" ] || self_dir="/tmp/iktmp/plugins/ikdocker"
 		local_tar="$self_dir/engine/ikpkg.tar"
+		mkdir -p "$BASE_DIR"
 
-		mkdir -p /tmp/ikpkg /etc/log/ikdocker
-		# 优先从持久大盘未压缩 tar 秒级恢复（顶层目录为 ikpkg/）
-		if [ -s "$PERSIST_TAR" ]; then
-			tar -xf "$PERSIST_TAR" -C /tmp 2>/dev/null
-		fi
-		# 首次安装：解包内内置引擎并落盘持久备份
-		if [ ! -x "$DOCKERD" ] && [ -f "$local_tar" ]; then
-			tar -xf "$local_tar" -C /tmp 2>/dev/null
-			if [ -x "$DOCKERD" ]; then
-				cp -f "$local_tar" "$PERSIST_TAR.new" 2>/dev/null && mv -f "$PERSIST_TAR.new" "$PERSIST_TAR" 2>/dev/null
-			fi
-		fi
-		# 兜底：流式从持久 ipk 解出
-		if [ ! -x "$DOCKERD" ]; then
-			local ipk_path
+		if [ -f "$local_tar" ]; then
+			tar -xf "$local_tar" -C "$BASE_DIR" 2>/dev/null
+		elif ls "$self_dir"/engine/ikpkg.tar.gz.part* >/dev/null 2>&1; then
+			cat "$self_dir"/engine/ikpkg.tar.gz.part* | zcat 2>/dev/null | tar -xf - -C "$BASE_DIR" 2>/dev/null
+		elif [ -s "$PERSIST_TAR" ]; then
+			tar -xf "$PERSIST_TAR" -C "$BASE_DIR" 2>/dev/null
+		else
 			ipk_path=$(find_persistent_ipk)
 			if [ -n "$ipk_path" ]; then
-				tar -xzOf "$ipk_path" ./engine/ikpkg.tar 2>/dev/null | tar -xf - -C /tmp 2>/dev/null
+				tar -xzOf "$ipk_path" ./engine/ikpkg.tar 2>/dev/null | tar -xf - -C "$BASE_DIR" 2>/dev/null
+				if [ ! -x "$disk_dir/container-bin/dockerd" ]; then
+					mkdir -p /tmp/iktmp/.ik_parts
+					tar -xzf "$ipk_path" -C /tmp/iktmp/.ik_parts ./engine 2>/dev/null
+					cat /tmp/iktmp/.ik_parts/engine/ikpkg.tar.gz.part* 2>/dev/null | zcat 2>/dev/null | tar -xf - -C "$BASE_DIR" 2>/dev/null
+					rm -rf /tmp/iktmp/.ik_parts 2>/dev/null
+				fi
 			fi
 		fi
+		chmod +x "$disk_dir"/container-bin/* "$disk_dir"/container/script/*.lua "$disk_dir"/container/script/*.sh 2>/dev/null
+		for sub in container container-bin; do
+			if [ -d "$disk_dir/$sub" ]; then
+				[ -L "/tmp/ikpkg/$sub" ] && rm -f "/tmp/ikpkg/$sub" 2>/dev/null
+				[ ! -e "/tmp/ikpkg/$sub" ] && ln -s "$disk_dir/$sub" "/tmp/ikpkg/$sub" 2>/dev/null
+			fi
+		done
 	fi
 
 	chmod +x /tmp/ikpkg/container-bin/* /tmp/ikpkg/container/script/*.lua /tmp/ikpkg/container/script/*.sh 2>/dev/null
@@ -127,6 +151,7 @@ ensure_official_engine()
 			safe_link "/tmp/ikpkg/container/script/$fn.sh" "/usr/ikuai/function/$fn"
 		fi
 	done
+	[ ! -e /usr/bin/luajit ] && [ -x /usr/bin/ikluajit ] && ln -s /usr/bin/ikluajit /usr/bin/luajit 2>/dev/null || true
 	if [ -x "$DOCKER" ]; then
 		safe_link "$DOCKER" /usr/bin/docker
 		safe_link "$DOCKER" /usr/sbin/docker
@@ -151,8 +176,9 @@ ensure_official_engine()
 		bn=$(basename "$b")
 		safe_link "$b" "$BIN_DIR/$bn"
 	done
-	# 清理包内副本释放 tmpfs（已有持久备份 tar）
-	[ -s "$PERSIST_TAR" ] && [ -d "$self_dir/engine" ] && rm -rf "$self_dir/engine" 2>/dev/null
+	# 清理包内副本与旧版 tar 备份释放 tmpfs 和磁盘
+	[ -d "$self_dir/engine" ] && rm -rf "$self_dir/engine" 2>/dev/null
+	[ -f "$PERSIST_TAR" ] && [ -x "$disk_dir/container-bin/dockerd" ] && rm -f "$PERSIST_TAR" 2>/dev/null
 	[ -x "$DOCKERD" ] && [ -x "$DOCKER" ] && [ -f /tmp/ikpkg/container/script/docker_server.sh ]
 }
 
@@ -451,21 +477,26 @@ stop()
 	stop_watchdog
 	local p i=0
 	for p in $(pidof dockerd 2>/dev/null); do
-		if grep -aq '/tmp/ikpkg/container-bin/dockerd' "/proc/$p/cmdline" 2>/dev/null; then
+		if grep -aq '/tmp/ikpkg/container/script/daemon.json' "/proc/$p/cmdline" 2>/dev/null; then
 			kill "$p" 2>/dev/null
 		fi
 	done
-	while [ $i -lt 15 ]; do
+	while [ $i -lt 10 ]; do
 		local alive=0
 		for p in $(pidof dockerd 2>/dev/null); do
-			grep -aq '/tmp/ikpkg/container-bin/dockerd' "/proc/$p/cmdline" 2>/dev/null && alive=1
+			grep -aq '/tmp/ikpkg/container/script/daemon.json' "/proc/$p/cmdline" 2>/dev/null && alive=1
 		done
 		[ "$alive" = "0" ] && break
 		sleep 1
 		i=$((i+1))
 	done
 	for p in $(pidof dockerd 2>/dev/null); do
-		grep -aq '/tmp/ikpkg/container-bin/dockerd' "/proc/$p/cmdline" 2>/dev/null && kill -9 "$p" 2>/dev/null
+		grep -aq '/tmp/ikpkg/container/script/daemon.json' "/proc/$p/cmdline" 2>/dev/null && kill -9 "$p" 2>/dev/null
+	done
+	for p in $(pidof containerd 2>/dev/null); do
+		if grep -aq '/etc/log/ikdocker\|/tmp/ikpkg/container' "/proc/$p/cmdline" 2>/dev/null; then
+			kill "$p" 2>/dev/null
+		fi
 	done
 	rm -f "$PID_FILE"
 	return 0
