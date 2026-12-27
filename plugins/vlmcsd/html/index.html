@@ -34,7 +34,11 @@
                     KMS端口：<span :class="statusClass">1688</span>
                 </div>
 				<div style="height: 30px;"></div>
-				<div>KMS配置：<a :href="LocalUrl" target="_blank">访问文件</a></div>
+                <div>KMS配置：<a :href="LocalUrl" target="_blank">访问文件</a></div>
+                <div style="height: 30px;"></div>
+                <div class="status">
+                    开机自启动：<el-switch @change="set_auto_start" v-model="autostart" style="vertical-align: middle;"></el-switch>
+                </div>
                 <div style="height: 60px;"></div>
                 <button @click="Vlmcsd_start" class="btn btn_green btn_confirm margin-l-10" type="button">
                     运行KMS
@@ -80,6 +84,7 @@
                 statusMessage: "未知",
                 statusClass: "status-unknown",
 				LocalUrl: "",
+                autostart: false,
                 statusDetails: {}  // 初始化为对象，而不是 null
             },
             mounted() {
@@ -136,6 +141,7 @@
                                 this.statusMessage = "已停止";
                                 this.statusClass = "status-stopped";
                             }
+                            this.autostart = data.autostart === 1;
 
                             // 将 data 存储到 statusDetails 中
                             this.statusDetails = data;
@@ -145,6 +151,22 @@
                             console.error('Status is undefined in the response', response);
                             this.statusMessage = "状态未知";
                             this.statusClass = "status-unknown";
+                        }
+                    });
+                },
+                set_auto_start() {
+                    var payload = {
+                        func_name: 'plugin_vlmcsd',
+                        action: 'set_auto_start',
+                        param: { autostart: this.autostart }
+                    };
+                    AjaxPost('/Action/call', payload, (response) => {
+                        if (response.Result % 10000 == 0) {
+                            var msg = this.autostart ? 'KMS已设为开机自启动' : 'KMS已取消开机自启动';
+                            MessageTip(msg, this.autostart ? "green" : "red");
+                        } else {
+                            this.autostart = !this.autostart;
+                            MessageTip('操作失败！' + (response.ErrMsg || ''), "red");
                         }
                     });
                 },

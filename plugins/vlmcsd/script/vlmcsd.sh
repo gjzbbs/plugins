@@ -1,4 +1,5 @@
 #!/bin/bash /etc/ikcommon 
+PLUGIN_NAME="vlmcsd"
 . /etc/mnt/plugins/configs/config.sh
 script_path=$(readlink -f "${BASH_SOURCE[0]}")
 plugin_dir=$(dirname "$script_path")
@@ -41,6 +42,16 @@ rm $EXT_PLUGIN_CONFIG_DIR/vlmcsd/vlmcsd.ini
 echo "stop"  >>/tmp/vlmcsd.logs
 }
 
+set_auto_start() {
+	mkdir -p $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME
+	if [ "$autostart" = "true" ]; then
+		[ -f "$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart" ] || touch "$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart"
+	else
+		rm -f "$EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/autostart"
+	fi
+	return 0
+}
+
 
 config(){
 
@@ -74,7 +85,10 @@ if killall -q -0 vlmcsd ;then
 else
 	local status=0
 fi
+local autostart=0
+[ -f "$EXT_PLUGIN_CONFIG_DIR/vlmcsd/autostart" ] && autostart=1
 json_append __json_result__ status:int
+json_append __json_result__ autostart:int
 }
 
 case "$1" in
