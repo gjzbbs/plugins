@@ -19,6 +19,8 @@
         .ik-ok { background: #f0f9eb; color: #67c23a; border: 1px solid #c2e7b0; }
         .ik-bad { background: #fef0f0; color: #f56c6c; border: 1px solid #fbc4c4; }
         .ik-warn { background: #fdf6ec; color: #e6a23c; border: 1px solid #f5dab1; }
+        .ik-none { background: #f4f4f5; color: #909399; border: 1px solid #d3d4d6; }
+        .ik-warn { background: #fdf6ec; color: #e6a23c; border: 1px solid #f5dab1; }
         .ik-note { color: #909399; font-size: 12px; line-height: 1.7; margin-top: 8px; }
         .ik-logpre { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 4px; max-height: 360px; overflow: auto; font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; margin: 0; }
         .dyn-row { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; }
@@ -82,7 +84,7 @@
             <el-table-column prop="name" label="检查项" width="240"></el-table-column>
             <el-table-column label="状态" width="110">
                 <template slot-scope="scope">
-                    <span class="ik-badge" :class="scope.row.ok ? 'ik-ok' : 'ik-bad'">{{ scope.row.ok ? '正常' : '异常' }}</span>
+                    <span class="ik-badge" :class="scope.row.badgeClass">{{ scope.row.badgeText }}</span>
                 </template>
             </el-table-column>
             <el-table-column prop="desc" label="说明"></el-table-column>
@@ -248,6 +250,7 @@ new Vue({
                 disk_used: '-', disk_free: '-', bridge_ip: '-', mem_used: 0, mem_total: 0,
                 autostart: 0, isolated: 0, containers: [], images: [],
                 iso_rule_ok: 0, sc_proc: 0, ag_proc: 0, sd_proc: 0, fb_proc: 0, kl_proc: 0, dns5353_intact: 0, proxy_intact: 0,
+                sc_installed: 0, ag_installed: 0, sd_installed: 0, fb_installed: 0, kl_installed: 0, sd_container_proc: 0,
                 cfg_bip: '', cfg_dns: '', cfg_mirrors: '', cfg_lsize: ''
             },
             pullImageName: '',
@@ -265,16 +268,41 @@ new Vue({
     },
     computed: {
         guardRows: function () {
+            var d = this.data;
+            function item(name, proc, inst, okDesc, runOffDesc) {
+                if (inst !== 1) {
+                    return { name: name, badgeClass: 'ik-none', badgeText: '未安装', desc: '插件未安装或已卸载，无需共存检测' };
+                }
+                if (proc === 1) {
+                    return { name: name, badgeClass: 'ik-ok', badgeText: '正常', desc: okDesc };
+                }
+                return { name: name, badgeClass: 'ik-warn', badgeText: '未运行', desc: runOffDesc };
+            }
+            var sdRow;
+            if (d.sd_installed !== 1) {
+                sdRow = {
+                    name: 'SmartDNS 插件服务',
+                    badgeClass: 'ik-none',
+                    badgeText: '未安装',
+                    desc: d.sd_container_proc === 1
+                        ? '插件版 smartdns 未安装/已卸载（检测到 smartdns 正运行在 Docker 容器内，属于容器应用而非宿主插件，互不冲突）'
+                        : '插件版 smartdns 未安装或已卸载，无需共存检测'
+                };
+            } else {
+                sdRow = item('SmartDNS 插件服务', d.sd_proc, 1, '宿主插件版 smartdns 正在运行', '插件已安装，当前 smartdns 进程未在宿主运行');
+            }
+            var dnsRow = d.dns5353_intact === 1
+                ? { name: '宿主 DNS 重定向规则 (53→5353)', badgeClass: 'ik-ok', badgeText: '正常', desc: 'nat PREROUTING 53 重定向规则完整保留' }
+                : { name: '宿主 DNS 重定向规则 (53→5353)', badgeClass: 'ik-none', badgeText: '未配置', desc: '当前无 53→5353 重定向规则（未启用 AdGuardHome DNS 劫持时属正常状态）' };
             return [
-                { name: 'ShellCrash 代理核心进程', ok: this.data.sc_proc === 1, desc: this.data.sc_proc === 1 ? 'CrashCore 正在运行，未被 Docker 影响' : '未检测到 CrashCore 进程' },
-                { name: 'AdGuardHome DNS 服务', ok: this.data.ag_proc === 1, desc: this.data.ag_proc === 1 ? 'AdGuardHome 正在运行（5353 端口）' : '未检测到 AdGuardHome 进程' },
-                { name: 'SmartDNS 服务', ok: this.data.sd_proc === 1, desc: this.data.sd_proc === 1 ? 'smartdns 正在运行（6353 端口）' : '未检测到 smartdns 进程' },
-                { name: 'FileBrowser 文件管理', ok: this.data.fb_proc === 1, desc: this.data.fb_proc === 1 ? 'filebrowser 正在运行' : '未检测到 filebrowser 进程' },
-                { name: 'vlmcsd (KMS) 服务', ok: this.data.kl_proc === 1, desc: this.data.kl_proc === 1 ? 'vlmcsd 正在运行' : '未检测到 vlmcsd 进程' },
-                { name: '宿主 DNS 重定向规则 (53→5353)', ok: this.data.dns5353_intact === 1, desc: this.data.dns5353_intact === 1 ? 'nat PREROUTING 53 重定向规则完整保留' : '未检测到 53→5353 重定向规则' },
-                { name: '容器桥隔离规则置顶', ok: this.data.isolated === 0 || this.data.iso_rule_ok === 1, desc: this.data.isolated === 0 ? '当前隔离开关已关闭（容器流量默认走宿主转发链）' : (this.data.iso_rule_ok === 1 ? 'docker0 隔离规则位于 nat PREROUTING 第 1 条，容器桥不被透明代理/DNS 劫持干扰' : '隔离规则尚未就位，引擎启动后或开关开启时会自动置顶') }
+                item('ShellCrash 代理核心进程', d.sc_proc, d.sc_installed, 'CrashCore 正在运行，未被 Docker 影响', 'ShellCrash 插件已安装，当前 CrashCore 未运行'),
+                item('AdGuardHome 插件服务', d.ag_proc, d.ag_installed, 'AdGuardHome 正在运行', 'AdGuardHome 插件已安装，当前进程未运行'),
+                sdRow,
+                item('FileBrowser 插件', d.fb_proc, d.fb_installed, 'filebrowser 正在运行', 'FileBrowser 插件已安装，当前进程未运行'),
+                item('vlmcsd (KMS) 插件', d.kl_proc, d.kl_installed, 'vlmcsd 正在运行', 'vlmcsd 插件已安装，当前进程未运行'),
+                dnsRow,
+                { name: '容器桥隔离规则置顶', badgeClass: (d.isolated === 0 || d.iso_rule_ok === 1) ? 'ik-ok' : 'ik-warn', badgeText: (d.isolated === 0 || d.iso_rule_ok === 1) ? '正常' : '待生效', desc: d.isolated === 0 ? '当前隔离开关已关闭（容器流量默认走宿主转发链）' : (d.iso_rule_ok === 1 ? '隔离规则位于 nat PREROUTING 前列，容器桥不被透明代理/DNS 劫持干扰' : '隔离规则尚未就位，引擎启动后或开关开启时会自动置顶') }
             ];
-        }
     },
     methods: {
         rpc: function (action, param, cb, silentErr) {

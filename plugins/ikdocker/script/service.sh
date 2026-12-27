@@ -551,7 +551,41 @@ set_isolate()
 
 check_proc()
 {
-	pidof "$1" >/dev/null 2>&1 && echo 1 || echo 0
+	# 只统计宿主机命名空间内的进程，排除 Docker 容器内同名进程
+	local name="$1" p cg
+	for p in $(pidof "$name" 2>/dev/null); do
+		[ -r "/proc/$p/cgroup" ] || continue
+		cg=$(cat "/proc/$p/cgroup" 2>/dev/null)
+		case "$cg" in
+			*/docker/*|*/kubepods/*|*/lxc/*) continue ;;
+		esac
+		echo 1
+		return 0
+	done
+	echo 0
+}
+
+check_container_proc()
+{
+	# 统计容器内运行的同名进程（用于区分宿主插件与容器应用）
+	local name="$1" p cg
+	for p in $(pidof "$name" 2>/dev/null); do
+		cg=$(cat "/proc/$p/cgroup" 2>/dev/null)
+		case "$cg" in
+			*/docker/*) echo 1; return 0 ;;
+		esac
+	done
+	echo 0
+}
+
+plugin_installed()
+{
+	local pn="$1"
+	if [ -d "/tmp/iktmp/plugins/$pn" ] || [ -e "/usr/ikuai/function/plugin_$pn" ] || [ -e "/usr/ikuai/www/plugins/$pn" ] || ls /etc/log/plugins/${pn}*.ipk >/dev/null 2>&1 || ls /etc/mnt/plugins/${pn}*.ipk >/dev/null 2>&1; then
+		echo 1
+	else
+		echo 0
+	fi
 }
 
 __show_data()
@@ -593,6 +627,13 @@ __show_data()
 	sd_p=$(check_proc smartdns)
 	fb_p=$(check_proc filebrowser)
 	kl_p=$(check_proc vlmcsd)
+	local sc_inst ag_inst sd_inst fb_inst kl_inst sd_ctr
+	sc_inst=$(plugin_installed shellcrash)
+	ag_inst=$(plugin_installed adguard)
+	sd_inst=$(plugin_installed smartdns)
+	fb_inst=$(plugin_installed filebrowser)
+	kl_inst=$(plugin_installed vlmcsd)
+	sd_ctr=$(check_container_proc smartdns)
 	if iptables -t nat -S PREROUTING 2>/dev/null | grep -q 'dport 53.*5353\|--to-ports 5353'; then dns5353_redir=1; else dns5353_redir=0; fi
 	if [ "$sc_p" = "1" ] || iptables -t nat -S PREROUTING 2>/dev/null | grep -qi 'shellcrash\|clash\|Crash'; then proxy_preserve=1; else proxy_preserve=0; fi
 
@@ -634,12 +675,14 @@ __show_data()
 
 	local storage_driver="$driver" bridge_ip="$bip"
 	local sc_proc=$sc_p ag_proc=$ag_p sd_proc=$sd_p fb_proc=$fb_p kl_proc=$kl_p dns5353_intact=$dns5353_redir proxy_intact=$proxy_preserve
+	local sc_installed=$sc_inst ag_installed=$ag_inst sd_installed=$sd_inst fb_installed=$fb_inst kl_installed=$kl_inst sd_container_proc=$sd_ctr
 	local containers="$ctr_json" images="$img_json"
 
 	json_append __json_result__ status:int engine_installed:int autostart:int isolated:int
 	json_append __json_result__ version:str storage_driver:str ctr_total:int ctr_running:int img_total:int
 	json_append __json_result__ bridge_ip:str disk_used:str disk_free:str mem_total:int mem_used:int
 	json_append __json_result__ iso_rule_ok:int sc_proc:int ag_proc:int sd_proc:int fb_proc:int kl_proc:int dns5353_intact:int proxy_intact:int
+	json_append __json_result__ sc_installed:int ag_installed:int sd_installed:int fb_installed:int kl_installed:int sd_container_proc:int
 	json_append __json_result__ containers:json images:json
 	json_append __json_result__ cfg_bip:str cfg_dns:str cfg_mirrors:str cfg_lsize:str
 	return 0
