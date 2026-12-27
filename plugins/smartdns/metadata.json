@@ -2,7 +2,7 @@
   "name": "smartdns",
   "alias": "SmartDNS",
   "manufacturer": "iKuai",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "type": "external",
   "description": "smartdns - 一个本地DNS服务器，获取最快的网站IP，获得最佳上网体验，支持DoH，DoT。<br>详情查看:<a>https://github.com/pymumu/smartdns</a>",
   "arch": [
@@ -21,5 +21,5 @@
       "bins/smartdns-x86_64": "bin/smartdns"
     }
   },
-  "releasenotes": "1. 新增开机自启动开关，重启路由器后自动恢复 SmartDNS 运行；2. start 增加防重复启动保护，升级/开机自动拉起时不会重复拉起进程"
+  "releasenotes": "1. 修复进程识别：状态检测/停止/重启改为按 /proc/<pid>/exe 真实路径精确匹配本插件进程，不再误判或误杀同名的 smartdns 进程（如 SmartDNS 应用版容器），应用版与插件版可共存；2. 卸载时同步清理 /etc/smartdns、/usr/sbin/smartdns 残留软链接。"
 }

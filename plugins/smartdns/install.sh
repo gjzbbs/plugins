@@ -38,7 +38,9 @@ install()
 
 __uninstall()
 {
-	killall smartdns
+	for p in /proc/[0-9]*; do
+		[ "$(readlink "$p/exe" 2>/dev/null)" = "$INSTALL_DIR/bin/smartdns" ] && kill "${p#/proc/}" 2>/dev/null
+	done
 	
 	rm -rf $INSTALL_DIR
 	rm -rf /usr/ikuai/www/plugins/$PLUGIN_NAME
@@ -46,6 +48,8 @@ __uninstall()
 	rm -f $EXT_PLUGIN_IPK_DIR/$PLUGIN_NAME.ipk
 	rm -f $EXT_PLUGIN_LOG_DIR/$PLUGIN_NAME.log
 	rm -f /usr/ikuai/function/plugin_$PLUGIN_NAME
+	[ -L /etc/smartdns ] && rm -f /etc/smartdns
+	[ -L /usr/sbin/smartdns ] && rm -f /usr/sbin/smartdns
 }
 
 uninstall()

@@ -2,6 +2,23 @@
 PLUGIN_NAME="smartdns"
 . /etc/mnt/plugins/configs/config.sh
 
+# 仅匹配本插件自身进程（按 /proc/<pid>/exe 真实路径），
+# 避免与 Docker 应用版等同名 smartdns 进程互相误判/误杀
+__plugin_pids() {
+    local p exe
+    for p in /proc/[0-9]*; do
+        exe=$(readlink "$p/exe" 2>/dev/null) || continue
+        [ "$exe" = "$EXT_PLUGIN_INSTALL_DIR/$PLUGIN_NAME/bin/smartdns" ] && echo "${p#/proc/}"
+    done
+}
+
+__kill_plugin() {
+    local pids
+    pids=$(__plugin_pids)
+    [ -n "$pids" ] && kill $pids 2>/dev/null
+    return 0
+}
+
 if [ ! -f /etc/smartdns/smartdns.conf ]; then
     ln -s $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/config /etc/smartdns
 fi
@@ -26,7 +43,7 @@ fi
 
 start() {
 
-    if killall -q -0 smartdns; then
+    if [ -n "$(__plugin_pids)" ]; then
         return
     fi
 
@@ -40,8 +57,8 @@ start() {
 
 app_start() {
 
-    if killall -q -0 smartdns; then
-        killall smartdns
+    if [ -n "$(__plugin_pids)" ]; then
+        __kill_plugin
         return
     fi
 
@@ -52,7 +69,7 @@ app_start() {
 }
 
 stop() {
-    killall smartdns
+    __kill_plugin
     rm $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/smartdns
 }
 
@@ -72,7 +89,7 @@ config() {
         if [ $filesize -lt 524288 ]; then
             rm $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/config/smartdns.conf
             mv /tmp/iktmp/import/file $EXT_PLUGIN_CONFIG_DIR/$PLUGIN_NAME/config/smartdns.conf
-            killall smartdns
+            __kill_plugin
             # start
         fi
 
@@ -324,7 +341,7 @@ show() {
 __show_status() {
     local status=0
 
-    if killall -q -0 smartdns; then
+    if [ -n "$(__plugin_pids)" ]; then
         local status=1
     fi
 
