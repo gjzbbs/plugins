@@ -303,6 +303,7 @@ new Vue({
                 dnsRow,
                 { name: '容器桥隔离规则置顶', badgeClass: (d.isolated === 0 || d.iso_rule_ok === 1) ? 'ik-ok' : 'ik-warn', badgeText: (d.isolated === 0 || d.iso_rule_ok === 1) ? '正常' : '待生效', desc: d.isolated === 0 ? '当前隔离开关已关闭（容器流量默认走宿主转发链）' : (d.iso_rule_ok === 1 ? '隔离规则位于 nat PREROUTING 前列，容器桥不被透明代理/DNS 劫持干扰' : '隔离规则尚未就位，引擎启动后或开关开启时会自动置顶') }
             ];
+        }
     },
     methods: {
         rpc: function (action, param, cb, silentErr) {
