@@ -2,7 +2,11 @@
 
 PLUGIN_NAME="ikdocker"
 BASE_DIR="/etc/log/ikdocker"
-SELF_DIR="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)"
+SELF_DIR="/tmp/iktmp/plugins/ikdocker"
+if [ ! -d "$SELF_DIR/script" ]; then
+	_rp="$(readlink -f /usr/ikuai/www/plugins/ikdocker 2>/dev/null)"
+	[ -n "$_rp" ] && SELF_DIR="$(cd "$_rp/.." 2>/dev/null && pwd)"
+fi
 BIN_DIR="$BASE_DIR/runtime/docker"
 DATA_DIR="$BASE_DIR/data"
 CFG_DIR="$BASE_DIR/etc"
@@ -25,7 +29,7 @@ export DOCKER_CLI_EXPERIMENTAL=disabled
 
 DOCKERD="/tmp/ikpkg/container-bin/dockerd"
 DOCKER="/tmp/ikpkg/container-bin/docker"
-DEFAULT_MIRRORS="https://docker.m.daocloud.io,https://docker.1ms.run,https://docker.1panel.live,https://hub.rat.dev"
+DEFAULT_MIRRORS=""
 ENGINE_BACKUP="/etc/log/official-docker/ikpkg-backup.tar"
 
 show()
@@ -62,6 +66,16 @@ safe_link()
 		return 0
 	fi
 	ln -s "$src" "$dst" 2>/dev/null
+}
+
+csv_to_json_array()
+{
+	local out="" item
+	for item in $(printf '%s' "$1" | tr ',' ' '); do
+		[ -z "$item" ] && continue
+		out="${out:+$out,}\"$item\""
+	done
+	printf '[%s]' "$out"
 }
 
 find_persistent_ipk()
@@ -230,10 +244,9 @@ ensure_workdisk_no_partition()
 
 	local cur_mirrors
 	cur_mirrors=$(sqlite3 "$db" "select mirrors from global limit 1" 2>/dev/null)
-	if [ -s "$CFG_DIR/custom_mirrors" ]; then
+	if [ -f "$CFG_DIR/custom_mirrors" ]; then
 		cur_mirrors=$(cat "$CFG_DIR/custom_mirrors")
 	fi
-	case "$cur_mirrors" in ""|https://docker.1ms.run) cur_mirrors="$DEFAULT_MIRRORS" ;; esac
 	local has_row
 	has_row=$(sqlite3 "$db" "select count(*) from global" 2>/dev/null)
 	if [ "$has_row" = "0" ] || [ -z "$has_row" ]; then
@@ -274,10 +287,9 @@ ensure_daemon_json()
 
 	local cur_mirrors ndns nlsize
 	cur_mirrors=$(sqlite3 /etc/mnt/ikuai/docker.db "select mirrors from global limit 1" 2>/dev/null)
-	if [ -s "$CFG_DIR/custom_mirrors" ]; then
+	if [ -f "$CFG_DIR/custom_mirrors" ]; then
 		cur_mirrors=$(cat "$CFG_DIR/custom_mirrors")
 	fi
-	case "$cur_mirrors" in ""|https://docker.1ms.run) cur_mirrors="$DEFAULT_MIRRORS" ;; esac
 	ndns="223.5.5.5,119.29.29.29"
 	nlsize="10m"
 	if [ -f "$CFG_FILE" ] && jq empty "$CFG_FILE" >/dev/null 2>&1; then
@@ -286,20 +298,23 @@ ensure_daemon_json()
 	fi
 	case "$nlsize" in *m|*k) ;; *) nlsize="10m" ;; esac
 
-	local dns_arr mir_arr
-	dns_arr=$(printf '%s' "$ndns" | tr ',' '\n' | sed 's/^ *//;s/ *$//' | grep -E '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' | jq -R . | jq -s .)
-	[ -z "$dns_arr" ] || [ "$dns_arr" = "[]" ] && dns_arr='["223.5.5.5","119.29.29.29"]'
-	mir_arr=$(printf '%s' "$cur_mirrors" | tr ',' '\n' | sed 's/^ *//;s/ *$//' | grep -E '^https?://' | jq -R . | jq -s .)
-	[ -z "$mir_arr" ] || [ "$mir_arr" = "[]" ] && mir_arr='["https://docker.1ms.run"]'
+	local dns_csv mir_csv dns_arr mir_arr mir_field
+	dns_csv=$(printf '%s' "$ndns" | tr ',' '\n' | sed 's/^ *//;s/ *$//' | grep -E '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' | tr '\n' ',' | sed 's/,$//')
+	[ -z "$dns_csv" ] && dns_csv="223.5.5.5,119.29.29.29"
+	mir_csv=$(printf '%s' "$cur_mirrors" | tr ',' '\n' | sed 's/^ *//;s/ *$//' | grep -E '^https?://' | tr '\n' ',' | sed 's/,$//')
+	dns_arr=$(csv_to_json_array "$dns_csv")
+	mir_arr=$(csv_to_json_array "$mir_csv")
+	mir_field=""
+	[ -n "$mir_csv" ] && mir_field=",\"registry-mirrors\":$mir_arr"
 
 	# 插件配置存档
-	jq -n --argjson dns "$dns_arr" --argjson mir "$mir_arr" --arg ls "$nlsize" \
-		'{"dns":$dns,"registry-mirrors":$mir,"log-driver":"json-file","log-opts":{"max-size":$ls,"max-file":"3"},"iptables":false}' > "$CFG_FILE.tmp" 2>/dev/null && mv -f "$CFG_FILE.tmp" "$CFG_FILE"
+	printf '{"dns":%s,"log-driver":"json-file","log-opts":{"max-size":"%s","max-file":"3"},"iptables":false%s}\n' \
+		"$dns_arr" "$nlsize" "$mir_field" > "$CFG_FILE.tmp" && mv -f "$CFG_FILE.tmp" "$CFG_FILE"
 
 	# 官方 __start_dockerd 生成的 /tmp/ikpkg/container/script/daemon.json 同构文件（dns 一并写入）
 	local official_cfg="/tmp/ikpkg/container/script/daemon.json"
-	jq -n --argjson dns "$dns_arr" --argjson mir "$mir_arr" --arg ls "$nlsize" \
-		'{"storage-driver":"overlay2","log-driver":"json-file","log-opts":{"max-size":$ls,"max-file":"3"},"registry-mirrors":$mir,"dns":$dns}' > "$official_cfg.tmp" 2>/dev/null && mv -f "$official_cfg.tmp" "$official_cfg"
+	printf '{"storage-driver":"overlay2","log-driver":"json-file","log-opts":{"max-size":"%s","max-file":"3"},"dns":%s%s}\n' \
+		"$nlsize" "$dns_arr" "$mir_field" > "$official_cfg.tmp" && mv -f "$official_cfg.tmp" "$official_cfg"
 
 	if [ ! -f "$ISOLATE_FILE" ] && [ ! -f "$CFG_DIR/.isolate_initialized" ]; then
 		touch "$ISOLATE_FILE"
@@ -925,24 +940,28 @@ save_config()
 	nlsize=$(printf '%s' "$raw" | jq -r '.log_size // "10m"')
 	case "$nlsize" in *m|*k) ;; *) nlsize="10m" ;; esac
 
-	[ -z "$nmirror" ] && nmirror="$DEFAULT_MIRRORS"
 	local mir_clean
 	mir_clean=$(printf '%s' "$nmirror" | tr ',' '\n' | sed 's/^ *//;s/ *$//' | grep -E '^https?://' | tr '\n' ',' | sed 's/,$//')
-	[ -z "$mir_clean" ] && mir_clean="$DEFAULT_MIRRORS"
 	mkdir -p "$CFG_DIR"
 	printf '%s' "$mir_clean" > "$CFG_DIR/custom_mirrors"
 	sqlite3 /etc/mnt/ikuai/docker.db "update global set mirrors='$mir_clean' where rowid=1" 2>/dev/null
 
-	local dns_json mir_json
-	dns_json=$(printf '%s' "$ndns" | tr ',' '\n' | sed 's/^ *//;s/ *$//' | grep -E '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' | jq -R . | jq -s .)
-	[ -z "$dns_json" ] || [ "$dns_json" = "[]" ] && dns_json='["223.5.5.5"]'
-	mir_json=$(printf '%s' "$mir_clean" | tr ',' '\n' | jq -R . | jq -s .)
-	jq --argjson dns "$dns_json" --argjson mir "$mir_json" --arg ls "$nlsize" \
-		'.dns=$dns | .["registry-mirrors"]=$mir | .["log-opts"]["max-size"]=$ls' \
-		"$CFG_FILE" > "$CFG_FILE.tmp" 2>/dev/null && mv "$CFG_FILE.tmp" "$CFG_FILE"
+	local dns_csv dns_json mir_json mir_field
+	dns_csv=$(printf '%s' "$ndns" | tr ',' '\n' | sed 's/^ *//;s/ *$//' | grep -E '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' | tr '\n' ',' | sed 's/,$//')
+	[ -z "$dns_csv" ] && dns_csv="223.5.5.5,119.29.29.29"
+	dns_json=$(csv_to_json_array "$dns_csv")
+	mir_json=$(csv_to_json_array "$mir_clean")
+	mir_field=""
+	[ -n "$mir_clean" ] && mir_field=",\"registry-mirrors\":$mir_json"
 
+	printf '{"dns":%s,"log-driver":"json-file","log-opts":{"max-size":"%s","max-file":"3"},"iptables":false%s}\n' \
+		"$dns_json" "$nlsize" "$mir_field" > "$CFG_FILE"
+
+	# 同步官方 config-file 并 SIGHUP 热加载，无需重启引擎/容器
+	ensure_daemon_json
 	if [ "$(engine_running)" = "1" ]; then
-		restart || { echo "配置已保存但引擎重启失败" >&2; return 1; }
+		kill -HUP $(pidof dockerd) 2>/dev/null || true
+		sleep 1
 	fi
 	return 0
 }

@@ -133,6 +133,11 @@ case "${1:-install}" in
 		prepare_engine_now
 		install_persistent_boot_guard
 		apply_login_patch
+		if [ -f "$SELF_DIR/script/native_tab_bridge.sh" ]; then
+			cp -f "$SELF_DIR/script/native_tab_bridge.sh" "$BASE_DIR/native_tab_bridge.sh" 2>/dev/null
+			chmod +x "$BASE_DIR/native_tab_bridge.sh" 2>/dev/null
+			"$BASE_DIR/native_tab_bridge.sh" apply >/dev/null 2>&1 || true
+		fi
 		"$SELF_DIR/script/service.sh" start >/dev/null 2>&1 || true
 		;;
 	boot)

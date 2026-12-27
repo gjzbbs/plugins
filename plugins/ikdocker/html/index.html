@@ -151,7 +151,7 @@
                         <el-input v-model="cfgForm.dns" placeholder="223.5.5.5,119.29.29.29"></el-input>
                     </el-form-item>
                     <el-form-item label="镜像加速器（逗号分隔）">
-                        <el-input v-model="cfgForm.mirrors" type="textarea" :rows="2" placeholder="https://docker.1panel.live,https://docker.1ms.run"></el-input>
+                        <el-input v-model="cfgForm.mirrors" type="textarea" :rows="2" placeholder="默认留空（直连 Docker 官方源）。需要镜像加速器时再自行填写，多个地址用英文逗号分隔"></el-input>
                     </el-form-item>
                     <el-form-item label="单容器日志上限">
                         <el-input v-model="cfgForm.log_size" placeholder="10m" style="width:120px"></el-input>

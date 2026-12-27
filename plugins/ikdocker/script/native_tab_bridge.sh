@@ -18,7 +18,7 @@ apply_db_schema()
 	# create missing tables (version, docker_compose)
 	local sql="CREATE TABLE IF NOT EXISTS version(ver);
 CREATE TABLE IF NOT EXISTS docker_compose(id integer primary key,enabled text default 'no',tagname text unique,timestamp integer,workdir text default '',filename text default '',file_64 text default '');
-CREATE TABLE IF NOT EXISTS global(id integer primary key,enabled text default 'no',workdisk text default '',mirrors text default 'https://docker.1ms.run',comment text default '',autostart integer default 1);"
+CREATE TABLE IF NOT EXISTS global(id integer primary key,enabled text default 'no',workdisk text default '',mirrors text default '',comment text default '',autostart integer default 1);"
 	printf '%s\n' "$sql" | sqlite3 "$DB" 2>/dev/null
 
 	# add missing columns to global
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS global(id integer primary key,enabled text default 'n
 				autostart) sqlite3 "$DB" "ALTER TABLE global ADD COLUMN autostart integer default 1;" 2>/dev/null ;;
 				workdisk) sqlite3 "$DB" "ALTER TABLE global ADD COLUMN workdisk text default '';" 2>/dev/null ;;
 				enabled) sqlite3 "$DB" "ALTER TABLE global ADD COLUMN enabled text default 'no';" 2>/dev/null ;;
-				mirrors) sqlite3 "$DB" "ALTER TABLE global ADD COLUMN mirrors text default 'https://docker.1ms.run';" 2>/dev/null ;;
+				mirrors) sqlite3 "$DB" "ALTER TABLE global ADD COLUMN mirrors text default '';" 2>/dev/null ;;
 			esac ;;
 		esac
 	done
@@ -80,6 +80,34 @@ patch_docker_sh()
 
 # 确保 /etc/disk_user/data 的 realpath 位于 /etc/disk/ 或 /etc/disk_user/ 下（file_find.lua 白名单要求），
 # 当真实存储在 /etc/log/ikdocker/storage 时通过 /etc/disk/ikdocker-data bind mount 映射
+# 禁止官方 docker_server.sh 强塞默认镜像加速器（默认留空，由用户自行决定是否设置）
+patch_docker_server_mirrors()
+{
+	local srv="/tmp/ikpkg/container/script/docker_server.sh"
+	[ -f "$srv" ] || return 0
+	if grep -q 'ikdocker-no-default-mirrors' "$srv" 2>/dev/null; then
+		return 0
+	fi
+	[ -f "$BASE_DIR/docker_server.sh.orig" ] || cp -f "$srv" "$BASE_DIR/docker_server.sh.orig" 2>/dev/null
+	awk '
+		/^__check_mirrors\(\)/ {
+			print "__check_mirrors() # ikdocker-no-default-mirrors";
+			print "{";
+			print "\treturn 0";
+			print "}";
+			skip=1;
+			next
+		}
+		skip==1 && /^\}/ { skip=0; next }
+		skip==1 { next }
+		{ print }
+	' "$srv" > /tmp/iktmp/.docker_server.sh.mir 2>/dev/null
+	if grep -q 'ikdocker-no-default-mirrors' /tmp/iktmp/.docker_server.sh.mir && /bin/bash -n /tmp/iktmp/.docker_server.sh.mir 2>/dev/null; then
+		cat /tmp/iktmp/.docker_server.sh.mir > "$srv" 2>/dev/null && chmod 755 "$srv" 2>/dev/null
+	fi
+	rm -f /tmp/iktmp/.docker_server.sh.mir 2>/dev/null
+}
+
 apply_disk_visibility()
 {
 	[ -x /usr/ikuai/script/utils/file_find.lua ] || return 0
@@ -122,6 +150,7 @@ case "${1:-apply}" in
 	apply)
 		apply_db_schema
 		patch_docker_sh
+		patch_docker_server_mirrors
 		apply_disk_visibility
 		;;
 	restore)
