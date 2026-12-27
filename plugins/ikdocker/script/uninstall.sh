@@ -134,8 +134,10 @@ rm -f /etc/disk/*/ik-plugin-dir/ikdocker.ipk 2>/dev/null
 rm -f /tmp/iktmp/dockerd.status /tmp/iktmp/ikpkg_merged.tar.gz /tmp/iktmp/ikdocker_boot.log 2>/dev/null
 rm -rf "$PLUG_DIR" 2>/dev/null
 
+# Restore original native docker.sh if bridged (ikdocker native tab bridge)
+[ -x "$BASE_DIR/native_tab_bridge.sh" ] && "$BASE_DIR/native_tab_bridge.sh" restore >/dev/null 2>&1 || true
 # Remove engine binaries & legacy temp files on sda5 (keep user container data in storage/)
 rm -rf "$BASE_DIR/ikpkg" "$BASE_DIR/runtime" "$BASE_DIR/pkg" 2>/dev/null
-rm -f "$BASE_DIR/ikpkg.tar" "$BASE_DIR/engine_boot.sh" "$BASE_DIR/login_uri.sh" 2>/dev/null
+rm -f "$BASE_DIR/ikpkg.tar" "$BASE_DIR/engine_boot.sh" "$BASE_DIR/login_uri.sh" "$BASE_DIR/native_tab_bridge.sh" 2>/dev/null
 
 exit 0

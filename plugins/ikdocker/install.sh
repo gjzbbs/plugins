@@ -56,7 +56,7 @@ link_all()
 	safe_link "$SELF_DIR/html" "$LNK_HTML"
 	safe_link "$SELF_DIR/script/service.sh" "$LNK_FUNC"
 	chmod +x "$SELF_DIR/script/service.sh" "$SELF_DIR/script/engine_boot.sh" \
-	         "$SELF_DIR/script/uninstall.sh" "$SELF_DIR/script/login_uri.sh" 2>/dev/null
+	         "$SELF_DIR/script/uninstall.sh" "$SELF_DIR/script/login_uri.sh" "$SELF_DIR/script/native_tab_bridge.sh" 2>/dev/null
 
 	# Official plugin_ctpanel uninstall() executes /tmp/iktmp/plugins/ikdocker/uninstall.sh with NO args
 	if [ -f "$SELF_DIR/script/uninstall.sh" ]; then
@@ -139,6 +139,7 @@ case "${1:-install}" in
 		link_all
 		prepare_engine_now
 		install_persistent_boot_guard
+		cp -f "$SELF_DIR/script/native_tab_bridge.sh" "$BASE_DIR/native_tab_bridge.sh" 2>/dev/null && chmod +x "$BASE_DIR/native_tab_bridge.sh" && "$BASE_DIR/native_tab_bridge.sh" apply >/dev/null 2>&1 || true
 		if [ -f "$STATE_DIR/autostart" ]; then
 			"$SELF_DIR/script/service.sh" start >/dev/null 2>&1 &
 		fi

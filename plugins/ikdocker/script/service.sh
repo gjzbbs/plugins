@@ -2,6 +2,7 @@
 
 PLUGIN_NAME="ikdocker"
 BASE_DIR="/etc/log/ikdocker"
+SELF_DIR="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)"
 BIN_DIR="$BASE_DIR/runtime/docker"
 DATA_DIR="$BASE_DIR/data"
 CFG_DIR="$BASE_DIR/etc"
@@ -261,6 +262,14 @@ ensure_daemon_json()
 {
 	ensure_official_engine
 	ensure_workdisk_no_partition
+	# 安装/启动时同步原生 Docker 栏入口桥接与存储盘可见性
+	if [ -f "$SELF_DIR/native_tab_bridge.sh" ]; then
+		cp -f "$SELF_DIR/native_tab_bridge.sh" "$BASE_DIR/native_tab_bridge.sh" 2>/dev/null
+		chmod +x "$BASE_DIR/native_tab_bridge.sh" 2>/dev/null
+	fi
+	if [ -x "$BASE_DIR/native_tab_bridge.sh" ]; then
+		"$BASE_DIR/native_tab_bridge.sh" apply >/dev/null 2>&1 || true
+	fi
 	mkdir -p "$CFG_DIR" "$PKG_DIR" "$CFG_STATE_DIR"
 
 	local cur_mirrors ndns nlsize
