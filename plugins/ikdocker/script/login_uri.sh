@@ -60,30 +60,75 @@ process_app() {
 
 do_patch_appmarket() {
 	local am=/usr/ikuai/script/appmarket.sh
-	[ -f "$am" ] || return 0
-	grep -q 'ikd_login_fix_v1' "$am" 2>/dev/null && return 0
+	local dir=/etc/log/ikdocker
+	local pristine=$dir/appmarket.sh.pristine
+	local patched=$dir/appmarket.sh.patched
+	mkdir -p "$dir" 2>/dev/null || true
 
-	local line_off end_off slot orig_size wlen
-	line_off=$(awk '/^__show_login_uri\(\)/{printf "%d", pos; exit} {pos+=length($0)+1}' "$am")
-	end_off=$(awk '/^__get_app_diskused\(\)/{printf "%d", pos; exit} {pos+=length($0)+1}' "$am")
-	[ -z "$line_off" ] || [ -z "$end_off" ] && return 1
-	[ "$end_off" -le "$line_off" ] && return 1
-	slot=$((end_off - line_off))
+	# 已指向持久盘补丁副本且内容就绪则直接返回
+	if [ -L "$am" ] && [ "$(readlink "$am")" = "$patched" ] && [ -s "$am" ] && grep -q 'ikd_login_fix_v1' "$am" 2>/dev/null; then
+		return 0
+	fi
 
-	printf '__show_login_uri()\n{\n\t# ikd_login_fix_v1\n\tlocal login_uri=$([ -x /etc/log/ikdocker/login_uri.sh ] && /etc/log/ikdocker/login_uri.sh "$appid" 2>/dev/null)\n\t[ -z "$login_uri" ] && login_uri=""\n\tjson_append __json_result__ login_uri:str\n}\n' > /tmp/iktmp/.lk_w.bin
-	wlen=$(wc -c < /tmp/iktmp/.lk_w.bin | tr -d ' ')
-	[ "$wlen" -gt "$slot" ] && { rm -f /tmp/iktmp/.lk_w.bin; return 1; }
+	# 优先用当前合法完整的非软链脚本做基底；未打补丁时顺手存一份 pristine
+	local base=""
+	if [ ! -L "$am" ] && [ -s "$am" ] && grep -q '^__show_login_uri()' "$am" 2>/dev/null && grep -q '^__get_app_diskused()' "$am" 2>/dev/null; then
+		base="$am"
+		if ! grep -q 'ikd_login_fix_v1' "$am" 2>/dev/null; then
+			if [ ! -s "$pristine" ] || ! grep -q '^__get_app_diskused()' "$pristine" 2>/dev/null; then
+				cat "$am" > "$pristine.tmp" 2>/dev/null && mv -f "$pristine.tmp" "$pristine"
+			fi
+		fi
+	fi
+	if [ -z "$base" ] && [ -s "$pristine" ] && grep -q '^__show_login_uri()' "$pristine" 2>/dev/null; then
+		base="$pristine"
+	fi
+	if [ -z "$base" ] && [ -s "$dir/appmarket.sh.official" ] && grep -q '^__show_login_uri()' "$dir/appmarket.sh.official" 2>/dev/null; then
+		base="$dir/appmarket.sh.official"
+		if ! grep -q 'ikd_login_fix_v1' "$base" 2>/dev/null; then
+			[ -s "$pristine" ] || cat "$base" > "$pristine" 2>/dev/null
+		fi
+	fi
+	[ -z "$base" ] && return 1
 
-	orig_size=$(wc -c < "$am" | tr -d ' ')
-	{ cat /tmp/iktmp/.lk_w.bin; head -c $((slot - wlen)) /dev/zero | tr '\0' '\n'; } > /tmp/iktmp/.lk_full.bin
-	dd if=/tmp/iktmp/.lk_full.bin of="$am" bs=1 seek="$line_off" count="$slot" conv=notrunc 2>/dev/null
-	rm -f /tmp/iktmp/.lk_w.bin /tmp/iktmp/.lk_full.bin
+	# 在 tmpfs 生成完整补丁文件（不依赖字节偏移，按函数边界替换）
+	awk '
+		BEGIN { skip=0 }
+		/^__show_login_uri\(\)/ {
+			print "__show_login_uri()"
+			print "{"
+			print "\t# ikd_login_fix_v1"
+			print "\tlocal login_uri=$([ -x /etc/log/ikdocker/login_uri.sh ] && /etc/log/ikdocker/login_uri.sh \"$appid\" 2>/dev/null)"
+			print "\t[ -z \"$login_uri\" ] && login_uri=\"\""
+			print "\tjson_append __json_result__ login_uri:str"
+			print "}"
+			skip=1; next
+		}
+		/^__get_app_diskused\(\)/ { skip=0 }
+		skip == 0 { print }
+	' "$base" > /tmp/iktmp/.appmarket_patched.new 2>/dev/null || { rm -f /tmp/iktmp/.appmarket_patched.new; return 1; }
 
-	if [ "$(wc -c < "$am" | tr -d ' ')" != "$orig_size" ] || ! bash -n "$am" 2>/dev/null; then
-		[ -f /etc/log/ikdocker/appmarket.sh.orig ] && cat /etc/log/ikdocker/appmarket.sh.orig > "$am"
+	# 严格校验：大小合理、语法通过、目标函数存在，绝不触碰 rootfs 上的 $am 数据块
+	local sz=$(wc -c < /tmp/iktmp/.appmarket_patched.new | tr -d ' ')
+	if [ -z "$sz" ] || [ "$sz" -lt 60000 ] || ! grep -q 'ikd_login_fix_v1' /tmp/iktmp/.appmarket_patched.new || ! bash -n /tmp/iktmp/.appmarket_patched.new 2>/dev/null; then
+		rm -f /tmp/iktmp/.appmarket_patched.new
+		# 若 $am 当前是空文件坏档，用软链指向可用基底立即恢复应用市场功能
+		if [ ! -s "$am" ] && [ -n "$base" ]; then
+			rm -f "$am" && ln -s "$base" "$am"
+		fi
 		return 1
 	fi
-	return 0
+
+	mv -f /tmp/iktmp/.appmarket_patched.new "$patched" && chmod +x "$patched" || return 1
+
+	# 通过软链接指向持久盘补丁文件（软链接仅占 inode，不占满盘 rootfs 的数据块）
+	rm -f "${am}.ikdln" 2>/dev/null
+	if ln -s "$patched" "${am}.ikdln" 2>/dev/null && mv -f "${am}.ikdln" "$am" 2>/dev/null; then
+		chmod +x "$am" 2>/dev/null || true
+		[ -s "$am" ] && return 0
+	fi
+	rm -f "${am}.ikdln" 2>/dev/null
+	return 1
 }
 
 arg="$1"
